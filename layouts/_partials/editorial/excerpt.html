@@ -1,0 +1,1 @@
+{{- if gt (len (split . "")) 50 -}}{{ substr . 0 50 }}...{{- else -}}{{ . }}{{- end -}}

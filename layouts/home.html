@@ -22,7 +22,7 @@
                         <div class="editorial-lead-copy">
                             {{ with index .Params.categories 0 }}<p class="editorial-topic">{{ . }}</p>{{ end }}
                             <h2>{{ .Title }}</h2>
-                            <p>{{ .Description }}</p>
+                            <p>{{ partial "editorial/excerpt.html" .Description }}</p>
                         </div>
                     </a>
                 </article>
@@ -35,7 +35,7 @@
                                     <div>
                                         <p class="editorial-topic">Go 运行时</p>
                                         <h2>{{ .Title }}</h2>
-                                        <p>{{ .Description }}</p>
+                                        <p>{{ partial "editorial/excerpt.html" .Description }}</p>
                                     </div>
                                     {{ with .Params.cover }}
                                         {{ with resources.Get . }}
@@ -66,7 +66,7 @@
                             {{ if ne .Params.showDate false }}<time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time>{{ end }}
                         </div>
                         <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
-                        {{ with .Description }}<p class="editorial-description">{{ . }}</p>{{ end }}
+                        {{ with .Description }}<p class="editorial-description">{{ partial "editorial/excerpt.html" . }}</p>{{ end }}
                     </div>
                     {{ with .Params.cover }}
                         {{ with resources.Get . }}
