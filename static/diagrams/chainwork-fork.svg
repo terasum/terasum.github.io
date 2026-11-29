@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 275" role="img" aria-labelledby="fork-title fork-desc" id="chainwork-fork-root">
+<title id="fork-title">分叉后的工作量</title><desc id="fork-desc">方框代表一个区块，每块按目标计入工作量。A 共计 6，B 共计 8。</desc>
+<rect width="384" height="275" rx="8" fill="#f6f6f5"/>
+<g font-family="system-ui, PingFang SC, sans-serif" fill="#171717" font-size="16">
+<text x="18" y="31" font-weight="bold">从共同祖先起，只比较新增的工作量</text>
+<path d="M32 138H54V87H235 M54 138V198H162" fill="none" stroke="#686868" stroke-width="2"/>
+<circle cx="32" cy="138" r="7" fill="#171717"/>
+<text x="76" y="64">分支 A</text><text x="76" y="175">分支 B</text>
+<g stroke="#787878" fill="#fff"><rect x="76" y="70" width="48" height="35" rx="5"/><rect x="148" y="70" width="48" height="35" rx="5"/><rect x="220" y="70" width="48" height="35" rx="5"/><rect x="76" y="181" width="48" height="35" rx="5"/><rect x="148" y="181" width="48" height="35" rx="5"/></g>
+<g text-anchor="middle"><text x="100" y="93">+2</text><text x="172" y="93">+2</text><text x="244" y="93">+2</text><text x="100" y="204">+4</text><text x="172" y="204">+4</text></g>
+<text x="288" y="93">合计 6</text><text x="288" y="204" font-weight="bold">合计 8</text>
+<text x="18" y="253" fill="#454545">每个方框代表一个块，框内数字是它的工作量。</text></g></svg>
