@@ -36,12 +36,6 @@
             <guid>https://chenquan.me/tags/%E5%8C%BA%E5%9D%97%E9%93%BE/</guid>
             <description></description>
         </item><item>
-            <title>Bitcoin</title>
-            <link>https://chenquan.me/tags/bitcoin/</link>
-            <pubDate>Fri, 30 Nov 2018 00:00:00 +0000</pubDate>
-            <guid>https://chenquan.me/tags/bitcoin/</guid>
-            <description></description>
-        </item><item>
             <title>混沌测试</title>
             <link>https://chenquan.me/tags/%E6%B7%B7%E6%B2%8C%E6%B5%8B%E8%AF%95/</link>
             <pubDate>Wed, 12 Sep 2018 00:00:00 +0000</pubDate>
@@ -58,6 +52,12 @@
             <link>https://chenquan.me/tags/vimrc/</link>
             <pubDate>Thu, 30 Aug 2018 00:00:00 +0000</pubDate>
             <guid>https://chenquan.me/tags/vimrc/</guid>
+            <description></description>
+        </item><item>
+            <title>Bitcoin</title>
+            <link>https://chenquan.me/tags/bitcoin/</link>
+            <pubDate>Sun, 01 Jul 2018 00:00:00 +0000</pubDate>
+            <guid>https://chenquan.me/tags/bitcoin/</guid>
             <description></description>
         </item><item>
             <title>Javascript</title>
