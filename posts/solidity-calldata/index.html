@@ -2,19 +2,19 @@
 <html lang="zh-cn" dir="ltr">
     <head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="钱包调用 f(uint256,bytes)，传的是整数 7 和三个字节 aabbcc。你在交易输入里找到了 aabbcc，又在它前面看到了一个 3。看起来挺合理，直到日志告诉你第二个参数是 64。调用方没传过 64，它是哪来的？">
-<title>ABI calldata</title>
+<title>Solidity 如何在 calldata 中编码动态参数</title>
 
 
 <link rel="canonical" href="https://chenquan.me/posts/solidity-calldata/">
 
 
 
-<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="ABI calldata">
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Solidity 如何在 calldata 中编码动态参数">
 <meta property='og:description' content="钱包调用 f(uint256,bytes)，传的是整数 7 和三个字节 aabbcc。你在交易输入里找到了 aabbcc，又在它前面看到了一个 3。看起来挺合理，直到日志告诉你第二个参数是 64。调用方没传过 64，它是哪来的？">
 <meta property='og:url' content='https://chenquan.me/posts/solidity-calldata/'>
 <meta property='og:site_name' content='codestack'>
 <meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='Solidity' /><meta property='article:published_time' content='2020-03-28T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2020-03-28T00:00:00&#43;00:00'/>
-<meta name="twitter:title" content="ABI calldata">
+<meta name="twitter:title" content="Solidity 如何在 calldata 中编码动态参数">
 <meta name="twitter:description" content="钱包调用 f(uint256,bytes)，传的是整数 7 和三个字节 aabbcc。你在交易输入里找到了 aabbcc，又在它前面看到了一个 3。看起来挺合理，直到日志告诉你第二个参数是 64。调用方没传过 64，它是哪来的？">
     </head>
     <body class="article-page editorial-reading">
@@ -61,7 +61,7 @@
                 <time datetime="2020-03-28">2020-03-28</time>
                 <span>阅读时长: 3 分钟</span>
             </div>
-            <h1 id="reading-title">ABI calldata</h1>
+            <h1 id="reading-title">Solidity 如何在 calldata 中编码动态参数</h1>
             <p class="reading-deck">钱包调用 f(uint256,bytes)，传的是整数 7 和三个字节 aabbcc。你在交易输入里找到了 aabbcc，又在它前面看到了一个 3。看起来挺合理，直到日志告诉你第二个参数是 64。调用方没传过 64，它是哪来的？</p>
         </header>
 

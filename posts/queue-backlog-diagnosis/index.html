@@ -2,19 +2,19 @@
 <html lang="zh-cn" dir="ltr">
     <head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="队列曲线向右上方走，最老的订单已经等了两分钟。现在加几个消费者，能不能把订单救回来？如果消费者忙着算价格，多几台机器可能有用；如果它们都在等同一个数据库连接池，加机器也可能只是把排队地点搬走了。">
-<title>Queue backlog</title>
+<title>如何用指标和日志定位队列积压的原因</title>
 
 
 <link rel="canonical" href="https://chenquan.me/posts/queue-backlog-diagnosis/">
 
 
 
-<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Queue backlog">
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="如何用指标和日志定位队列积压的原因">
 <meta property='og:description' content="队列曲线向右上方走，最老的订单已经等了两分钟。现在加几个消费者，能不能把订单救回来？如果消费者忙着算价格，多几台机器可能有用；如果它们都在等同一个数据库连接池，加机器也可能只是把排队地点搬走了。">
 <meta property='og:url' content='https://chenquan.me/posts/queue-backlog-diagnosis/'>
 <meta property='og:site_name' content='codestack'>
 <meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='可观测性' /><meta property='article:published_time' content='2022-07-16T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2022-07-16T00:00:00&#43;00:00'/>
-<meta name="twitter:title" content="Queue backlog">
+<meta name="twitter:title" content="如何用指标和日志定位队列积压的原因">
 <meta name="twitter:description" content="队列曲线向右上方走，最老的订单已经等了两分钟。现在加几个消费者，能不能把订单救回来？如果消费者忙着算价格，多几台机器可能有用；如果它们都在等同一个数据库连接池，加机器也可能只是把排队地点搬走了。">
     </head>
     <body class="article-page editorial-reading">
@@ -61,7 +61,7 @@
                 <time datetime="2022-07-16">2022-07-16</time>
                 <span>阅读时长: 3 分钟</span>
             </div>
-            <h1 id="reading-title">Queue backlog</h1>
+            <h1 id="reading-title">如何用指标和日志定位队列积压的原因</h1>
             <p class="reading-deck">队列曲线向右上方走，最老的订单已经等了两分钟。现在加几个消费者，能不能把订单救回来？如果消费者忙着算价格，多几台机器可能有用；如果它们都在等同一个数据库连接池，加机器也可能只是把排队地点搬走了。</p>
         </header>
 

@@ -2,19 +2,19 @@
 <html lang="zh-cn" dir="ltr">
     <head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="把四个副本分成两组，等一分钟，再恢复通信。监控里先是一排超时，随后又全绿了。能把这轮 PBFT 测试记为通过吗？假如两个副本把 42 号请求执行成扣库存，另两个执行成退库存，网络恢复得再快也救不了已经给出去的答复。">
-<title>PBFT under fault</title>
+<title>在消息延迟、副本故障和网络分区下测试 PBFT</title>
 
 
 <link rel="canonical" href="https://chenquan.me/posts/pbft-faults/">
 
 
 
-<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="PBFT under fault">
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="在消息延迟、副本故障和网络分区下测试 PBFT">
 <meta property='og:description' content="把四个副本分成两组，等一分钟，再恢复通信。监控里先是一排超时，随后又全绿了。能把这轮 PBFT 测试记为通过吗？假如两个副本把 42 号请求执行成扣库存，另两个执行成退库存，网络恢复得再快也救不了已经给出去的答复。">
 <meta property='og:url' content='https://chenquan.me/posts/pbft-faults/'>
 <meta property='og:site_name' content='codestack'>
 <meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='共识' /><meta property='article:published_time' content='2020-09-19T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2020-09-19T00:00:00&#43;00:00'/>
-<meta name="twitter:title" content="PBFT under fault">
+<meta name="twitter:title" content="在消息延迟、副本故障和网络分区下测试 PBFT">
 <meta name="twitter:description" content="把四个副本分成两组，等一分钟，再恢复通信。监控里先是一排超时，随后又全绿了。能把这轮 PBFT 测试记为通过吗？假如两个副本把 42 号请求执行成扣库存，另两个执行成退库存，网络恢复得再快也救不了已经给出去的答复。">
     </head>
     <body class="article-page editorial-reading">
@@ -61,7 +61,7 @@
                 <time datetime="2020-09-19">2020-09-19</time>
                 <span>阅读时长: 3 分钟</span>
             </div>
-            <h1 id="reading-title">PBFT under fault</h1>
+            <h1 id="reading-title">在消息延迟、副本故障和网络分区下测试 PBFT</h1>
             <p class="reading-deck">把四个副本分成两组，等一分钟，再恢复通信。监控里先是一排超时，随后又全绿了。能把这轮 PBFT 测试记为通过吗？假如两个副本把 42 号请求执行成扣库存，另两个执行成退库存，网络恢复得再快也救不了已经给出去的答复。</p>
         </header>
 

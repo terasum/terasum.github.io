@@ -2,19 +2,19 @@
 <html lang="zh-cn" dir="ltr">
     <head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="一个容器申请 96 MiB 内存，在 64 MiB 上限下竟然没有报错。把初始化代码改成给每一页写一个字节，它又在启动途中退出，退出码是 137。两个现象都说得通；单靠“申请成功”和“进程没了”，却还不能确定是容器内存上限杀了它。">
-<title>Memory limit</title>
+<title>容器达到内存上限时会发生什么</title>
 
 
 <link rel="canonical" href="https://chenquan.me/posts/container-memory-limit/">
 
 
 
-<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Memory limit">
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="容器达到内存上限时会发生什么">
 <meta property='og:description' content="一个容器申请 96 MiB 内存，在 64 MiB 上限下竟然没有报错。把初始化代码改成给每一页写一个字节，它又在启动途中退出，退出码是 137。两个现象都说得通；单靠“申请成功”和“进程没了”，却还不能确定是容器内存上限杀了它。">
 <meta property='og:url' content='https://chenquan.me/posts/container-memory-limit/'>
 <meta property='og:site_name' content='codestack'>
 <meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='容器' /><meta property='article:published_time' content='2021-11-20T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2021-11-20T00:00:00&#43;00:00'/>
-<meta name="twitter:title" content="Memory limit">
+<meta name="twitter:title" content="容器达到内存上限时会发生什么">
 <meta name="twitter:description" content="一个容器申请 96 MiB 内存，在 64 MiB 上限下竟然没有报错。把初始化代码改成给每一页写一个字节，它又在启动途中退出，退出码是 137。两个现象都说得通；单靠“申请成功”和“进程没了”，却还不能确定是容器内存上限杀了它。">
     </head>
     <body class="article-page editorial-reading">
@@ -61,7 +61,7 @@
                 <time datetime="2021-11-20">2021-11-20</time>
                 <span>阅读时长: 3 分钟</span>
             </div>
-            <h1 id="reading-title">Memory limit</h1>
+            <h1 id="reading-title">容器达到内存上限时会发生什么</h1>
             <p class="reading-deck">一个容器申请 96 MiB 内存，在 64 MiB 上限下竟然没有报错。把初始化代码改成给每一页写一个字节，它又在启动途中退出，退出码是 137。两个现象都说得通；单靠“申请成功”和“进程没了”，却还不能确定是容器内存上限杀了它。</p>
         </header>
 

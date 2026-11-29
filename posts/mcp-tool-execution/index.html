@@ -2,19 +2,19 @@
 <html lang="zh-cn" dir="ltr">
     <head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="让客户端把纯红色转换成 RGB，工具选择器里明明有 convert_color，界面却只显示“调用成功”，没有任何颜色。排查时先把这个“成功”拆开：客户端看到了工具，服务端收到了调用，转换函数算对了颜色。这是三个可以分别验证的事实。">
-<title>MCP tools</title>
+<title>MCP 服务端从工具发现到执行的调用链</title>
 
 
 <link rel="canonical" href="https://chenquan.me/posts/mcp-tool-execution/">
 
 
 
-<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="MCP tools">
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="MCP 服务端从工具发现到执行的调用链">
 <meta property='og:description' content="让客户端把纯红色转换成 RGB，工具选择器里明明有 convert_color，界面却只显示“调用成功”，没有任何颜色。排查时先把这个“成功”拆开：客户端看到了工具，服务端收到了调用，转换函数算对了颜色。这是三个可以分别验证的事实。">
 <meta property='og:url' content='https://chenquan.me/posts/mcp-tool-execution/'>
 <meta property='og:site_name' content='codestack'>
 <meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='MCP' /><meta property='article:published_time' content='2025-10-18T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2025-10-18T00:00:00&#43;00:00'/>
-<meta name="twitter:title" content="MCP tools">
+<meta name="twitter:title" content="MCP 服务端从工具发现到执行的调用链">
 <meta name="twitter:description" content="让客户端把纯红色转换成 RGB，工具选择器里明明有 convert_color，界面却只显示“调用成功”，没有任何颜色。排查时先把这个“成功”拆开：客户端看到了工具，服务端收到了调用，转换函数算对了颜色。这是三个可以分别验证的事实。">
     </head>
     <body class="article-page editorial-reading">
@@ -61,7 +61,7 @@
                 <time datetime="2025-10-18">2025-10-18</time>
                 <span>阅读时长: 3 分钟</span>
             </div>
-            <h1 id="reading-title">MCP tools</h1>
+            <h1 id="reading-title">MCP 服务端从工具发现到执行的调用链</h1>
             <p class="reading-deck">让客户端把纯红色转换成 RGB，工具选择器里明明有 convert_color，界面却只显示“调用成功”，没有任何颜色。排查时先把这个“成功”拆开：客户端看到了工具，服务端收到了调用，转换函数算对了颜色。这是三个可以分别验证的事实。</p>
         </header>
 

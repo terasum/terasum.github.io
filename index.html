@@ -132,7 +132,7 @@
                             <p class="editorial-topic">Agent</p>
                             <time datetime="2026-11-21">2026-11-21</time>
                         </div>
-                        <h3><a href="/posts/agent-run-replay/">Agent replay</a></h3>
+                        <h3><a href="/posts/agent-run-replay/">如何回放失败的 Agent 任务，定位模型、工具与运行时错误</a></h3>
                         <p class="editorial-description">Agent 最后一句话是“报告已经生成”，下载按钮却找不到文件。重新问模型一次，它可能改用另一种工具，这回恰好成功。用户拿到了报告，原来的问题仍然藏着：第一轮究竟是没调用渲染器、渲染器没写出文件，还是应用找错了目录？</p>
                     </div>
                     
@@ -150,7 +150,7 @@
                             <p class="editorial-topic">Agent</p>
                             <time datetime="2026-09-19">2026-09-19</time>
                         </div>
-                        <h3><a href="/posts/sandbox-task-timeout/">Task timeout</a></h3>
+                        <h3><a href="/posts/sandbox-task-timeout/">Agent 任务超时后，沙箱进程会发生什么</a></h3>
                         <p class="editorial-description">用户让 Agent 运行一个十秒钟的小程序，客户端只愿等三秒。界面准时亮起“超时”，用户又点了一次重试。现在到底有几个程序在运行？这个问题没法从“超时”两个字回答，关键要看是谁的计时器响了。</p>
                     </div>
                     
@@ -168,7 +168,7 @@
                             <p class="editorial-topic">Agent</p>
                             <time datetime="2026-07-18">2026-07-18</time>
                         </div>
-                        <h3><a href="/posts/agent-memory-context-eval/">Memory evaluation</a></h3>
+                        <h3><a href="/posts/agent-memory-context-eval/">如何评估检索到的记忆对 Agent 上下文和任务结果的影响</a></h3>
                         <p class="editorial-description">一条记忆写着“用户上次要求导出 PNG”。检索器准确把它排在第一位，Agent 最后也交付了一张 PNG。评测算成功吗？如果这次的原话是“改给我 SVG”，排名越准，反而越容易稳定地做错事。</p>
                     </div>
                     
@@ -186,7 +186,7 @@
                             <p class="editorial-topic">Agent</p>
                             <time datetime="2026-05-16">2026-05-16</time>
                         </div>
-                        <h3><a href="/posts/sandbox-template-image/">Sandbox startup</a></h3>
+                        <h3><a href="/posts/sandbox-template-image/">Agent 沙箱如何从模板和镜像启动</a></h3>
                         <p class="editorial-description">同一个 Agent 任务，昨天能在沙箱里生成 PDF，今天启动时说找不到程序。镜像标签都是 render:stable，模板名字也没变。只凭这两个字符串，能说今天和昨天跑的是同一个环境吗？</p>
                     </div>
                     
@@ -204,7 +204,7 @@
                             <p class="editorial-topic">Agent</p>
                             <time datetime="2026-03-14">2026-03-14</time>
                         </div>
-                        <h3><a href="/posts/agentrun-sandbox-lifecycle/">Sandbox session</a></h3>
+                        <h3><a href="/posts/agentrun-sandbox-lifecycle/">跟踪 AgentRun 沙箱会话从启动到清理的全过程</a></h3>
                         <p class="editorial-description">让 Agent 打开一张测试网页，读出标题，再关闭浏览器沙箱。客户端最后打印了“已销毁”，这次任务就可以结账了吗？如果创建成功但浏览器一直没连上，或者标题早就读到了、关闭请求却超时，这句提示都不够用。</p>
                     </div>
                     
@@ -222,7 +222,7 @@
                             <p class="editorial-topic">Agent</p>
                             <time datetime="2025-12-13">2025-12-13</time>
                         </div>
-                        <h3><a href="/posts/langgraph-checkpoint-state/">Checkpoint state</a></h3>
+                        <h3><a href="/posts/langgraph-checkpoint-state/">LangGraph 检查点如何区分对话历史与执行状态</a></h3>
                         <p class="editorial-description">刷新审批页，对话里最后一句还是“同意发布”。助手也能复述报告标题，点继续时却再次索要批准。另一种情况更麻烦：图知道用户已经批准，准备发布的文件却早被替换了。要把页面真正恢复到中断处，究竟需要保存几样东西？</p>
                     </div>
                     
@@ -240,7 +240,7 @@
                             <p class="editorial-topic">Agent</p>
                             <time datetime="2025-10-18">2025-10-18</time>
                         </div>
-                        <h3><a href="/posts/mcp-tool-execution/">MCP tools</a></h3>
+                        <h3><a href="/posts/mcp-tool-execution/">MCP 服务端从工具发现到执行的调用链</a></h3>
                         <p class="editorial-description">让客户端把纯红色转换成 RGB，工具选择器里明明有 convert_color，界面却只显示“调用成功”，没有任何颜色。排查时先把这个“成功”拆开：客户端看到了工具，服务端收到了调用，转换函数算对了颜色。这是三个可以分别验证的事实。</p>
                     </div>
                     
@@ -258,7 +258,7 @@
                             <p class="editorial-topic">Agent</p>
                             <time datetime="2025-08-16">2025-08-16</time>
                         </div>
-                        <h3><a href="/posts/langgraph-resume/">Graph resume</a></h3>
+                        <h3><a href="/posts/langgraph-resume/">执行中断后，LangGraph 从哪里恢复</a></h3>
                         <p class="editorial-description">给报告发布流程加一道人工批准。审批节点先在文件里追加“已发起审批”，再调 interrupt 等用户。网页只弹了一次确认框，人也只按了一次同意，日志里为什么会出现两行“已发起审批”？</p>
                     </div>
                     
@@ -276,7 +276,7 @@
                             <p class="editorial-topic">Agent</p>
                             <time datetime="2025-06-21">2025-06-21</time>
                         </div>
-                        <h3><a href="/posts/langchain-agent-loop/">Agent loop</a></h3>
+                        <h3><a href="/posts/langchain-agent-loop/">如何用 LangChain 工具调用构建 Agent 执行循环</a></h3>
                         <p class="editorial-description">用户问：“铅笔和笔记本各还有多少？”模型给了两个工具调用，随后什么也没发生。给模型绑定一个库存工具，很容易让人以为它已经能查仓库。其实此刻宿主拿到的只是一份计划，数据库连一次请求都还没收到。</p>
                     </div>
                     
@@ -294,7 +294,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2024-11-16">2024-11-16</time>
                         </div>
-                        <h3><a href="/posts/serverless-retries/">Event retries</a></h3>
+                        <h3><a href="/posts/serverless-retries/">Serverless 事件重试何时会导致重复写入</a></h3>
                         <p class="editorial-description">库存原来有 10 件。订单 42 买走一件，函数成功把数据库里的数字改成 9，队列稍后又投递了同一张单。第二个函数看到的库存充足，照样能把它改成 8。两次 SQL 都很成功，订单却只该扣一次。要修这个问题，得先找出数据库提交和消息确认中间的那一小段空隙。</p>
                     </div>
                     
@@ -312,7 +312,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2024-07-20">2024-07-20</time>
                         </div>
-                        <h3><a href="/posts/serverless-scaling-queue/">Scale-out delay</a></h3>
+                        <h3><a href="/posts/serverless-scaling-queue/">Serverless 扩容跟上流量之前，队列会发生什么</a></h3>
                         <p class="editorial-description">函数服务扩容成功了，错误率却到几秒钟后才降下来。看实例图，新实例已经 Ready；看用户日志，超时还在发生。这里容易漏掉一群人：新实例准备好的时候，门口已经有人等了好一阵。</p>
                     </div>
                     
@@ -330,7 +330,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2024-03-16">2024-03-16</time>
                         </div>
-                        <h3><a href="/posts/serverless-cold-start/">Cold start</a></h3>
+                        <h3><a href="/posts/serverless-cold-start/">Serverless 冷启动的时间花在哪里</a></h3>
                         <p class="editorial-description">同一份输入，第一次调用函数花 320 毫秒，紧接着调用只要 80 毫秒。你在处理器入口和出口打了时间戳，两次居然都是 50 毫秒。要是只按这份埋点做性能分析，最慢的 240 毫秒就从视野里消失了。</p>
                     </div>
                     
@@ -348,7 +348,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2023-12-16">2023-12-16</time>
                         </div>
-                        <h3><a href="/posts/kubernetes-node-drain/">Node drain</a></h3>
+                        <h3><a href="/posts/kubernetes-node-drain/">Kubernetes 排空节点时如何替换 Pod</a></h3>
                         <p class="editorial-description">明早要给节点 A 升级内核。服务的两个副本分别在 A 和 B，维护脚本准备执行 drain，再等业务恢复到两副本。第一种故障是 drain 一直等待，旧 Pod 还在；第二种是 drain 已结束，新 Pod 却一直 Pending。两种情况都被叫作“迁移失败”，负责下一步的组件却不一样。</p>
                     </div>
                     
@@ -366,7 +366,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2023-10-14">2023-10-14</time>
                         </div>
-                        <h3><a href="/posts/kubernetes-rollout-traffic/">Pod readiness</a></h3>
+                        <h3><a href="/posts/kubernetes-rollout-traffic/">Kubernetes 滚动更新时，新 Pod 何时开始接收流量</a></h3>
                         <p class="editorial-description">旧版本的接口返回 A，新版返回 B。发布期间你每秒访问一次 Service，Deployment 已经显示新 Pod 为 Running，连续十次响应却全是 A。后来第一次出现 B，Deployment 的 Available 数字仍没动。要解释这一分钟，得找四个不同的时刻：开始监听、就绪、进入端点列表，以及真正收到请求。</p>
                     </div>
                     
@@ -384,7 +384,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2023-08-26">2023-08-26</time>
                         </div>
-                        <h3><a href="/posts/kubernetes-pending/">Pod scheduling</a></h3>
+                        <h3><a href="/posts/kubernetes-pending/">从调度器的决策看 Kubernetes Pod 为何一直处于 Pending</a></h3>
                         <p class="editorial-description">两台节点的 CPU 利用率都不到一半，新 Pod 却一直 Pending。监控看着还有一大截空闲，调度事件偏偏写着 Insufficient cpu。先不要急着加节点，打开这个 Pod 的 YAML 看一眼 spec.nodeName。这个字段有没有值，会把排查引向两条相差很远的路。</p>
                     </div>
                     
@@ -402,7 +402,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2022-12-18">2022-12-18</time>
                         </div>
-                        <h3><a href="/posts/async-trace-context/">Async traces</a></h3>
+                        <h3><a href="/posts/async-trace-context/">链路追踪上下文如何跨越异步队列</a></h3>
                         <p class="editorial-description">在结算服务里搜到一条请求，它在“已投递发票任务”这里结束。半小时后，消费者日志说发票生成失败，两边都带着类似的时间戳，却没有共同的 trace ID。把一个线程池换成消息队列之后，为什么原先自动连起来的两段调用忽然断了？</p>
                     </div>
                     
@@ -420,7 +420,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2022-07-16">2022-07-16</time>
                         </div>
-                        <h3><a href="/posts/queue-backlog-diagnosis/">Queue backlog</a></h3>
+                        <h3><a href="/posts/queue-backlog-diagnosis/">如何用指标和日志定位队列积压的原因</a></h3>
                         <p class="editorial-description">队列曲线向右上方走，最老的订单已经等了两分钟。现在加几个消费者，能不能把订单救回来？如果消费者忙着算价格，多几台机器可能有用；如果它们都在等同一个数据库连接池，加机器也可能只是把排队地点搬走了。</p>
                     </div>
                     
@@ -438,7 +438,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2022-03-19">2022-03-19</time>
                         </div>
-                        <h3><a href="/posts/distributed-trace-latency/">Trace latency</a></h3>
+                        <h3><a href="/posts/distributed-trace-latency/">如何在一条分布式链路中定位最慢的调用</a></h3>
                         <p class="editorial-description">商品页请求花了 120 毫秒。价格服务占 70，库存服务占 90。把这两段时间相加已经有 160 毫秒，网关怎么还可能在 120 毫秒内响应？如果准备按耗时排行榜优化价格服务，这个问题值得先算一遍。</p>
                     </div>
                     
@@ -474,7 +474,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2021-11-20">2021-11-20</time>
                         </div>
-                        <h3><a href="/posts/container-memory-limit/">Memory limit</a></h3>
+                        <h3><a href="/posts/container-memory-limit/">容器达到内存上限时会发生什么</a></h3>
                         <p class="editorial-description">一个容器申请 96 MiB 内存，在 64 MiB 上限下竟然没有报错。把初始化代码改成给每一页写一个字节，它又在启动途中退出，退出码是 137。两个现象都说得通；单靠“申请成功”和“进程没了”，却还不能确定是容器内存上限杀了它。</p>
                     </div>
                     
@@ -492,7 +492,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2021-07-17">2021-07-17</time>
                         </div>
-                        <h3><a href="/posts/linux-container-process/">Container process</a></h3>
+                        <h3><a href="/posts/linux-container-process/">Linux 命名空间和 cgroup 如何隔离并约束容器进程</a></h3>
                         <p class="editorial-description">一个进程在容器里报告自己的 PID 是 1，宿主机上却能找到一条 PID 为 23140 的记录。把容器的 CPU 上限从一核调到半核后，进程的编号没变，任务却慢了。这里有两个问题容易被一句“容器隔离了资源”混在一起：先要找对同一个进程，随后才谈得上它为什么在等 CPU。</p>
                     </div>
                     
@@ -510,7 +510,7 @@
                             <p class="editorial-topic">云原生</p>
                             <time datetime="2021-03-20">2021-03-20</time>
                         </div>
-                        <h3><a href="/posts/container-overlay/">OverlayFS</a></h3>
+                        <h3><a href="/posts/container-overlay/">从镜像层到容器的可写文件系统</a></h3>
                         <p class="editorial-description">用同一镜像启动 A 和 B，配置文件 /etc/demo.conf 里都写着 blue。把 A 里的值改成 green，B 仍然读到 blue。现在删除 A 里的文件，再重启 A，你希望看见哪一种结果：恢复 blue、保留 green，还是找不到文件？</p>
                     </div>
                     
@@ -546,7 +546,7 @@
                             <p class="editorial-topic">区块链</p>
                             <time datetime="2020-11-21">2020-11-21</time>
                         </div>
-                        <h3><a href="/posts/solidity-mapping-slot/">Mapping slots</a></h3>
+                        <h3><a href="/posts/solidity-mapping-slot/">以太坊如何通过存储槽读取 Solidity mapping 的值</a></h3>
                         <p class="editorial-description">合约的余额查询返回 7，你绕过 getter 直接读存储，却在槽 1 读到整整 32 字节零。区块号、合约地址和账户都对过了。最容易得出的结论是节点还没同步；更值得先问一句的是，槽 1 里本来该放什么？</p>
                     </div>
                     
@@ -564,7 +564,7 @@
                             <p class="editorial-topic">区块链</p>
                             <time datetime="2020-09-19">2020-09-19</time>
                         </div>
-                        <h3><a href="/posts/pbft-faults/">PBFT under fault</a></h3>
+                        <h3><a href="/posts/pbft-faults/">在消息延迟、副本故障和网络分区下测试 PBFT</a></h3>
                         <p class="editorial-description">把四个副本分成两组，等一分钟，再恢复通信。监控里先是一排超时，随后又全绿了。能把这轮 PBFT 测试记为通过吗？假如两个副本把 42 号请求执行成扣库存，另两个执行成退库存，网络恢复得再快也救不了已经给出去的答复。</p>
                     </div>
                     
@@ -582,7 +582,7 @@
                             <p class="editorial-topic">区块链</p>
                             <time datetime="2020-06-27">2020-06-27</time>
                         </div>
-                        <h3><a href="/posts/u2f-contract/">U2F binding</a></h3>
+                        <h3><a href="/posts/u2f-contract/">从 U2F 挑战应答到智能合约操作</a></h3>
                         <p class="editorial-description">给合约管理后台加一把 U2F 钥匙。管理员插入设备，按下按钮，页面亮起绿灯。现在让他把收款地址换成另一个账户，可以凭刚才那次按键直接发交易吗？要回答这个问题，先把绿灯旁边那句话补全：谁刚刚向谁证明了什么？</p>
                     </div>
                     
@@ -600,7 +600,7 @@
                             <p class="editorial-topic">区块链</p>
                             <time datetime="2020-03-28">2020-03-28</time>
                         </div>
-                        <h3><a href="/posts/solidity-calldata/">ABI calldata</a></h3>
+                        <h3><a href="/posts/solidity-calldata/">Solidity 如何在 calldata 中编码动态参数</a></h3>
                         <p class="editorial-description">钱包调用 f(uint256,bytes)，传的是整数 7 和三个字节 aabbcc。你在交易输入里找到了 aabbcc，又在它前面看到了一个 3。看起来挺合理，直到日志告诉你第二个参数是 64。调用方没传过 64，它是哪来的？</p>
                     </div>
                     

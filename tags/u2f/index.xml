@@ -6,7 +6,7 @@
         <generator>Hugo -- gohugo.io</generator>
         <language>zh-cn</language>
         <lastBuildDate>Sat, 27 Jun 2020 00:00:00 +0000</lastBuildDate><atom:link href="https://chenquan.me/tags/u2f/index.xml" rel="self" type="application/rss+xml" /><item>
-            <title>U2F binding</title>
+            <title>从 U2F 挑战应答到智能合约操作</title>
             <link>https://chenquan.me/posts/u2f-contract/</link>
             <pubDate>Sat, 27 Jun 2020 00:00:00 +0000</pubDate>
             <guid>https://chenquan.me/posts/u2f-contract/</guid>

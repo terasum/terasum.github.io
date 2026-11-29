@@ -26,7 +26,7 @@
  安全性 (Safety) ：错误的值永远不会被采用（something “bad” will never happen）； 活性 (Liveness) ：最终正确的值将会被确定并同意，但是无法确定时间 （ something “good” will must happen, but we don’t know when）  也可通俗解释为：</description>
     </item>
     <item>
-            <title>PBFT under fault</title>
+            <title>在消息延迟、副本故障和网络分区下测试 PBFT</title>
             <link>https://chenquan.me/posts/pbft-faults/</link>
             <pubDate>Sat, 19 Sep 2020 00:00:00 +0000</pubDate>
             <guid>https://chenquan.me/posts/pbft-faults/</guid>

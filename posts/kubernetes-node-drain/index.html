@@ -2,19 +2,19 @@
 <html lang="zh-cn" dir="ltr">
     <head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="明早要给节点 A 升级内核。服务的两个副本分别在 A 和 B，维护脚本准备执行 drain，再等业务恢复到两副本。第一种故障是 drain 一直等待，旧 Pod 还在；第二种是 drain 已结束，新 Pod 却一直 Pending。两种情况都被叫作“迁移失败”，负责下一步的组件却不一样。">
-<title>Node drain</title>
+<title>Kubernetes 排空节点时如何替换 Pod</title>
 
 
 <link rel="canonical" href="https://chenquan.me/posts/kubernetes-node-drain/">
 
 
 
-<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Node drain">
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Kubernetes 排空节点时如何替换 Pod">
 <meta property='og:description' content="明早要给节点 A 升级内核。服务的两个副本分别在 A 和 B，维护脚本准备执行 drain，再等业务恢复到两副本。第一种故障是 drain 一直等待，旧 Pod 还在；第二种是 drain 已结束，新 Pod 却一直 Pending。两种情况都被叫作“迁移失败”，负责下一步的组件却不一样。">
 <meta property='og:url' content='https://chenquan.me/posts/kubernetes-node-drain/'>
 <meta property='og:site_name' content='codestack'>
 <meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='Kubernetes' /><meta property='article:published_time' content='2023-12-16T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2023-12-16T00:00:00&#43;00:00'/>
-<meta name="twitter:title" content="Node drain">
+<meta name="twitter:title" content="Kubernetes 排空节点时如何替换 Pod">
 <meta name="twitter:description" content="明早要给节点 A 升级内核。服务的两个副本分别在 A 和 B，维护脚本准备执行 drain，再等业务恢复到两副本。第一种故障是 drain 一直等待，旧 Pod 还在；第二种是 drain 已结束，新 Pod 却一直 Pending。两种情况都被叫作“迁移失败”，负责下一步的组件却不一样。">
     </head>
     <body class="article-page editorial-reading">
@@ -61,7 +61,7 @@
                 <time datetime="2023-12-16">2023-12-16</time>
                 <span>阅读时长: 3 分钟</span>
             </div>
-            <h1 id="reading-title">Node drain</h1>
+            <h1 id="reading-title">Kubernetes 排空节点时如何替换 Pod</h1>
             <p class="reading-deck">明早要给节点 A 升级内核。服务的两个副本分别在 A 和 B，维护脚本准备执行 drain，再等业务恢复到两副本。第一种故障是 drain 一直等待，旧 Pod 还在；第二种是 drain 已结束，新 Pod 却一直 Pending。两种情况都被叫作“迁移失败”，负责下一步的组件却不一样。</p>
         </header>
 

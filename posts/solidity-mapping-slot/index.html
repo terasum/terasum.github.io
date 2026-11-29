@@ -2,19 +2,19 @@
 <html lang="zh-cn" dir="ltr">
     <head><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="合约的余额查询返回 7，你绕过 getter 直接读存储，却在槽 1 读到整整 32 字节零。区块号、合约地址和账户都对过了。最容易得出的结论是节点还没同步；更值得先问一句的是，槽 1 里本来该放什么？">
-<title>Mapping slots</title>
+<title>以太坊如何通过存储槽读取 Solidity mapping 的值</title>
 
 
 <link rel="canonical" href="https://chenquan.me/posts/solidity-mapping-slot/">
 
 
 
-<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Mapping slots">
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="以太坊如何通过存储槽读取 Solidity mapping 的值">
 <meta property='og:description' content="合约的余额查询返回 7，你绕过 getter 直接读存储，却在槽 1 读到整整 32 字节零。区块号、合约地址和账户都对过了。最容易得出的结论是节点还没同步；更值得先问一句的是，槽 1 里本来该放什么？">
 <meta property='og:url' content='https://chenquan.me/posts/solidity-mapping-slot/'>
 <meta property='og:site_name' content='codestack'>
 <meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='Solidity' /><meta property='article:published_time' content='2020-11-21T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2020-11-21T00:00:00&#43;00:00'/>
-<meta name="twitter:title" content="Mapping slots">
+<meta name="twitter:title" content="以太坊如何通过存储槽读取 Solidity mapping 的值">
 <meta name="twitter:description" content="合约的余额查询返回 7，你绕过 getter 直接读存储，却在槽 1 读到整整 32 字节零。区块号、合约地址和账户都对过了。最容易得出的结论是节点还没同步；更值得先问一句的是，槽 1 里本来该放什么？">
     </head>
     <body class="article-page editorial-reading">
@@ -61,7 +61,7 @@
                 <time datetime="2020-11-21">2020-11-21</time>
                 <span>阅读时长: 3 分钟</span>
             </div>
-            <h1 id="reading-title">Mapping slots</h1>
+            <h1 id="reading-title">以太坊如何通过存储槽读取 Solidity mapping 的值</h1>
             <p class="reading-deck">合约的余额查询返回 7，你绕过 getter 直接读存储，却在槽 1 读到整整 32 字节零。区块号、合约地址和账户都对过了。最容易得出的结论是节点还没同步；更值得先问一句的是，槽 1 里本来该放什么？</p>
         </header>
 

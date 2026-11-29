@@ -6,7 +6,7 @@
         <generator>Hugo -- gohugo.io</generator>
         <language>zh-cn</language>
         <lastBuildDate>Sat, 18 Oct 2025 00:00:00 +0000</lastBuildDate><atom:link href="https://chenquan.me/tags/mcp/index.xml" rel="self" type="application/rss+xml" /><item>
-            <title>MCP tools</title>
+            <title>MCP 服务端从工具发现到执行的调用链</title>
             <link>https://chenquan.me/posts/mcp-tool-execution/</link>
             <pubDate>Sat, 18 Oct 2025 00:00:00 +0000</pubDate>
             <guid>https://chenquan.me/posts/mcp-tool-execution/</guid>
