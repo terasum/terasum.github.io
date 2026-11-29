@@ -110,6 +110,7 @@
 </h2><p>我一直觉得，如果能够理解<code>_.map</code>和<code>_.reduce</code>的实现，那么任何复杂的函数都不在话下。我们已经<a class="link" href="https://segmentfault.com/a/1190000010775719#articleHeader2"  target="_blank" rel="noopener"
     >介绍了<code>_.map</code>的实现</a>，知道了<code>_.map</code>函数中是如何处理集合，并将其逐个进行函数处理的。我们知道在<code>_.map</code>函数中会把三个参数传到给定的函数中，分别是<code>array[index]</code>，<code>index</code>和<code>array</code>。这次我们看看<code>_.reduce</code>函数。</p>
 <p>众所周知，<code>_.reduce</code>函数能够将一个集合进行”折叠”。”折叠”理解起来比较抽象。我们可以通过代码作为样例说明一下：</p>
+<p><img alt="没有显式初值时怎样求和。取首项，累加器从 1 开始。读第二项，1 加 2 得到 3。读第三项，3 加 3 得到 6。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-2-detail-1.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">_</span> <span class="o">=</span> <span class="nx">require</span><span class="p">(</span><span class="s2">&#34;lodash&#34;</span><span class="p">);</span>
 </span></span><span class="line"><span class="cl"><span class="nx">_</span><span class="p">.</span><span class="nx">reduce</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">],</span><span class="kd">function</span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="nx">b</span><span class="p">){</span><span class="k">return</span> <span class="nx">a</span><span class="o">+</span><span class="nx">b</span><span class="p">});</span>
 </span></span><span class="line"><span class="cl"><span class="c1">// 6
@@ -127,6 +128,7 @@
 </span></span><span class="line"><span class="cl">  <span class="k">return</span> <span class="nx">arrayReduce</span><span class="p">(</span><span class="nx">collection</span><span class="p">,</span> <span class="nx">getIteratee</span><span class="p">(</span><span class="nx">iteratee</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="nx">accumulator</span><span class="p">,</span> <span class="kc">true</span><span class="p">,</span> <span class="nx">baseEach</span><span class="p">);</span>
 </span></span><span class="line"><span class="cl"><span class="p">}</span>
 </span></span></code></pre></div><p>在看看<code>arrayReduce</code>函数：</p>
+<p><img alt="reduce 的初值从哪里来。开始遍历数组，检查是否传入初值。给出初值，从第一项开始调用归并函数。省略初值，取首项，随后从第二项开始。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-2-detail-2.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl">  <span class="kd">function</span> <span class="nx">arrayReduce</span><span class="p">(</span><span class="nx">array</span><span class="p">,</span> <span class="nx">iteratee</span><span class="p">,</span> <span class="nx">accumulator</span><span class="p">,</span> <span class="nx">initAccum</span><span class="p">)</span> <span class="p">{</span>
 </span></span><span class="line"><span class="cl">    <span class="kd">var</span> <span class="nx">index</span> <span class="o">=</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
 </span></span><span class="line"><span class="cl">        <span class="nx">length</span> <span class="o">=</span> <span class="nx">array</span> <span class="o">==</span> <span class="kc">null</span> <span class="o">?</span> <span class="mi">0</span> <span class="o">:</span> <span class="nx">array</span><span class="p">.</span><span class="nx">length</span><span class="p">;</span>
@@ -170,6 +172,7 @@
 </span></span></code></pre></div><p>工作的也不错，但在分析过程中，发现lodash一直在避免修改原参数的值，尽量让整个函数调用时无副作用的。我觉得这个思想在开发过程中也有很多值得借鉴的地方。</p>
 <h2 id="_curry"><a href="#_curry" class="header-anchor"></a>_.curry
 </h2><p>了解过函数式编程的同学一定听过大名鼎鼎的柯里化，在Lodash中也有一个专门用于柯里化的函数<code>_.curry</code>。这个函数接受一个函数<code>func</code>和这个函数的部分参数，然后返回一个接受剩余参数的函数<code>func'</code>。</p>
+<p><img alt="三元函数怎样分三次取得实参。第一次，保存第一个参数。第二次，继续保存参数并返回函数。第三次，参数足够，调用原函数。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-2-detail-3.svg"></p>
 <p>我们看看这个函数是怎么实现的：</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kd">function</span> <span class="nx">curry</span><span class="p">(</span><span class="nx">func</span><span class="p">,</span> <span class="nx">arity</span><span class="p">,</span> <span class="nx">guard</span><span class="p">)</span> <span class="p">{</span>
 </span></span><span class="line"><span class="cl">   <span class="nx">arity</span> <span class="o">=</span> <span class="nx">guard</span> <span class="o">?</span> <span class="kc">undefined</span> <span class="o">:</span> <span class="nx">arity</span><span class="p">;</span>
@@ -322,6 +325,7 @@
 <p>一个真正有效的柯里化函数实现起来有很多细节需要考虑，这就是Lodash存在的意义。我们应该在理解其实现原理的前提下，享受Lodash带来的便利。</p>
 <h2 id="小结"><a href="#%e5%b0%8f%e7%bb%93" class="header-anchor"></a>小结
 </h2><p>阅读Lodash源码真的能够了解很多代码实现上的细节，Lodash在性能优化上面做了很多工作，也给我们学习一个优秀的js库提供了非常好的参考。我在阅读Lodash源代码的过程中也会遇到很多不理解的地方。但是细细琢磨发其实它的代码还是非常清晰易懂的。</p>
+<p><img alt="两种方法分别积累什么。reduce，每处理一项，更新累加器。curry，参数尚未集齐，保留已给的实参。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-2-detail-4.svg"></p>
 <h2 id="待续"><a href="#%e5%be%85%e7%bb%ad" class="header-anchor"></a>待续
 </h2><p>下周将继续更新Lodash源码分析系列，接下来将会分析Lodash集合方法。</p>
 

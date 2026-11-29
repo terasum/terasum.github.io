@@ -120,14 +120,17 @@
 </span></span><span class="line"><span class="cl"><span class="p">}</span>
 </span></span></code></pre></div><h2 id="地址上该留下哪段代码"><a href="#%e5%9c%b0%e5%9d%80%e4%b8%8a%e8%af%a5%e7%95%99%e4%b8%8b%e5%93%aa%e6%ae%b5%e4%bb%a3%e7%a0%81" class="header-anchor"></a>地址上该留下哪段代码
 </h2><p>部署时，钱包发出一笔没有收件地址的创建交易。Solidity 编译器给出创建字节码，钱包在后面接上构造参数。这里只传一个 <code>uint256</code>，所以最后 32 字节是左侧补零的 3。节点把这段输入当作初始化程序执行。构造函数读到 3，把它写进新合约地址的槽 0；初始化程序随后把一段字节复制到内存，用 <code>RETURN</code> 指定其中哪一段要留下来。创建成功，这些返回的字节就成了该地址的代码。</p>
+<p><img alt="部署计数器时留下两种结果。创建交易，传入初始化代码与参数。构造过程，把初值 3 写入存储。新地址，保存返回的运行时代码。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/ethereum-contract-state-detail-1.svg"></p>
 <p>这解释了为什么直接比 input 会失败。拿 Solidity 的标准 JSON 编译结果做比对，创建交易的 input 对应 <code>evm.bytecode.object</code> 加上参数，而在这个没有外部库的例子里，<code>eth_getCode</code> 应当逐字节等于同一次编译的 <code>evm.deployedBytecode.object</code>。构造时写入的 3 去哪里找？用创建回执里的 <code>contractAddress</code> 和区块号调用 <code>eth_getStorageAt</code>，槽号传 <code>0x0</code>。返回的是一个末字节为 03 的 32 字节字。即使两次部署给了不同初值，两个地址也可以有完全相同的运行时代码。</p>
 <p><img alt="部署、写入 4、尝试写入 5 后，槽 0 的值依次为 3、4、4。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/counter-slot.svg"></p>
 <h2 id="下一笔交易怎样找到-set"><a href="#%e4%b8%8b%e4%b8%80%e7%ac%94%e4%ba%a4%e6%98%93%e6%80%8e%e6%a0%b7%e6%89%be%e5%88%b0-set" class="header-anchor"></a>下一笔交易怎样找到 set
 </h2><p>把计数器从 3 改成 4，钱包这次要填上收件地址。交易输入也短了很多，开头四字节是 <code>0x60fe47b1</code>，也就是对函数签名 <code>set(uint256)</code> 做 Keccak-256 后取前四字节。紧跟着是左侧补零的 4，又占 32 字节。这里面没有创建代码。节点根据收件地址取出上次留下的程序，把这 36 字节作为本次调用的 calldata 交给它。</p>
+<p><img alt="调用 set 时怎样定位入口。交易目标，已经部署的合约地址。calldata 开头，四字节选择器。函数参数，解码新值并执行 set。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/ethereum-contract-state-detail-2.svg"></p>
 <p>运行时代码先按那四字节分派到 set，再取参数，执行对槽 0 的写入。条件成立，调用正常结束。若想区分“代码升级了”和“计数器变了”，可以用同一个区块号分别查代码和槽值。这笔交易所在的块里，代码还和部署时相同，槽 0 的最后一个字节已经是 04。读数还可以用 <code>eth_call</code> 调用编译器生成的 <code>value()</code>。对于这个只有一个整型变量的合约，两种读法正好互相校验。</p>
 <p>查询时值得多写一个区块号。连续发完两笔交易再用 <code>latest</code> 读两次，拿到的都是查询当时的状态。要重建刚才那张图，可以让三笔交易各进一个块，分别以各自回执里的区块号读取槽 0。节点按块提供这项查询；如果两笔交易恰好在同一块，读到的会是整个块执行完的值。</p>
 <h2 id="收到了回执为什么还是-4"><a href="#%e6%94%b6%e5%88%b0%e4%ba%86%e5%9b%9e%e6%89%a7%e4%b8%ba%e4%bb%80%e4%b9%88%e8%bf%98%e6%98%af-4" class="header-anchor"></a>收到了回执，为什么还是 4
 </h2><p>现在把参数改成 5。用足够的 Gas 发送这笔交易，执行路径照样先走到 <code>value = next</code>，随后条件失败，触发 <code>REVERT</code>。如果调试器刚好停在写槽指令之后，眼前的 5 是对的。等执行结束再读，得出来的 4 也是对的。前者是调用尚未结束时的状态，后者是这次回滚后真正保留下来的值。</p>
+<p><img alt="初值为 4 时再尝试写入。set 写入，随后检查新值是否越界。参数符合约束，交易完成，保留新值。参数超过 4，本次写入回滚，仍为 4。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/ethereum-contract-state-detail-3.svg"></p>
 <p>这时回执里的 <code>status</code> 为 0，<code>gasUsed</code> 仍然大于零，发出交易的账户也已用掉这一笔 nonce。若钱包在发送前先估算 Gas，它可能在估算时就报告错误；直到一笔交易实际进块，才会有这里说的失败回执。反过来，在 <code>eth_call</code> 里试一个能通过的 <code>set(4)</code>，模拟执行可以成功，查询结束也不会替你把值写上链。</p>
 <p>所以核对一次部署，可以分头找三样东西：创建交易末尾的 3 说明部署者传了什么，地址上的字节说明以后调用会执行什么，而槽 0 说明某个块结束时究竟存了什么。只要这三处各自对得上，最初看到的那两串字节就应该不同。</p>
 

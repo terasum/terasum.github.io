@@ -110,6 +110,7 @@
 </ol>
 <p>虽然上面的优势看看上去好像很厉害的样子，但是，到底厉害在哪里呢？我们可以通过下面的例子进行说明：</p>
 <p><strong>求和函数</strong></p>
+<p><img alt="右折叠怎样算出六。最内层，3 加初值 0 得 3。中间层，2 加 3 得 5。最外层，1 加 5 得 6。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/functional-programming-by-haskell-js-golang-detail-1.svg"></p>
 <p><em>Haskell</em></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-haskell" data-lang="haskell"><span class="line"><span class="cl"><span class="nf">sum</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">]</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- 6</span>
@@ -272,6 +273,7 @@
 
     </blockquote>
 <p>现在我们总结一下<code>foldr</code>和<code>foldl</code>的一些思路：</p>
+<p><img alt="减法让折叠方向变得可见。左折叠，从初值开始依次减去各元素。右折叠，从最右侧嵌套回最左侧。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/functional-programming-by-haskell-js-golang-detail-2.svg"></p>
 <p>如果对列表<code>[3,4,5,6]</code>应用函数<code>f</code>初始值为<code>z</code>进行<code>foldr</code>的话，应该理解为：</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-haskell" data-lang="haskell"><span class="line"><span class="cl"><span class="nf">f</span> <span class="mi">3</span> <span class="p">(</span><span class="n">f</span> <span class="mi">4</span> <span class="p">(</span><span class="n">f</span> <span class="mi">5</span> <span class="p">(</span> <span class="n">f</span> <span class="mi">6</span> <span class="n">z</span><span class="p">)))</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- 当 f 为 +, z = 0 上式就变为：</span>
@@ -337,6 +339,7 @@
 </span></span></span><span class="line"><span class="cl"><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">length</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">,</span><span class="mi">4</span><span class="p">]));</span>
 </span></span><span class="line"><span class="cl"><span class="c1">// 4
 </span></span></span></code></pre></div><p>就是这么简单，好了，<code>reduce</code>我们讲完了，然后我们看看<code>map</code>,要知道<code>map</code>函数是怎么来的，我们要从一个比较简单的函数先入手，这个函数的功能是把整个列表的所有元素乘以2:</p>
+<p><img alt="怎样用折叠构造映射。空列表，作为新列表的初值。处理元素，先把当前元素乘以二。连接结果，放在尾部累积结果之前。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/functional-programming-by-haskell-js-golang-detail-3.svg"></p>
 <p><strong>doubleall</strong></p>
 <p><em>haskell</em></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-haskell" data-lang="haskell"><span class="line"><span class="cl"><span class="c1">-- 定义一个乘以2，并连接的函数</span>
@@ -437,6 +440,7 @@
 <p>最后我们再看看<code>map</code>的一些神奇的操作：</p>
 <p><strong>矩阵求和</strong></p>
 <p><strong>summatrix</strong></p>
+<p><img alt="矩阵求和先按行再合并。输入，两行分别为 1、2、3 和 4、5、6。行内求和，得到 6 与 15。再次求和，最终结果为 21。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/functional-programming-by-haskell-js-golang-detail-4.svg"></p>
 <p><em>Haskell</em></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-haskell" data-lang="haskell"><span class="line"><span class="cl"><span class="nf">summatrix</span> <span class="ow">::</span> <span class="kt">Num</span> <span class="n">a</span> <span class="o">=&amp;</span><span class="n">gt</span><span class="p">;</span> <span class="p">[[</span><span class="n">a</span><span class="p">]]</span> <span class="o">-&amp;</span><span class="n">gt</span><span class="p">;</span> <span class="n">a</span>
 </span></span><span class="line"><span class="cl"><span class="nf">summatrix</span> <span class="n">x</span> <span class="ow">=</span> <span class="n">sum</span> <span class="p">(</span><span class="n">map</span> <span class="n">sum</span> <span class="n">x</span><span class="p">)</span>

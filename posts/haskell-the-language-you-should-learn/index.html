@@ -142,7 +142,8 @@
 </span></span><span class="line"><span class="cl"><span class="c1">-- Haskell 是一种静态类型语言，在编译之后无法改变类型</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- 值不可变(immutable)</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- 你可以在gchi 中使用 :t 来查看数据类型</span>
-</span></span><span class="line"><span class="cl">
+</span></span></code></pre></div><p><img alt="从值读出类型的差别。布尔值，True 或 False。字符，单个字符使用单引号。字符串，由多个字符组成的列表。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/haskell-the-language-you-should-learn-detail-1.svg"></p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-haskell" data-lang="haskell"><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="c1">-- Int : 所有的数字范围在 -2^63 ~ 2^63</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- :: Int 表示这个类型是一个Int类型的数据</span>
 </span></span><span class="line"><span class="cl">
@@ -422,7 +423,7 @@
 </span></span><span class="line"><span class="cl"><span class="nf">factorial</span> <span class="ow">::</span> <span class="kt">Int</span> <span class="o">-&amp;</span><span class="n">gt</span><span class="p">;</span> <span class="kt">Int</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- 如果是0 则返回1 （递归函数)</span>
 </span></span><span class="line"><span class="cl"><span class="nf">factorial</span> <span class="mi">0</span> <span class="ow">=</span> <span class="mi">1</span>
-</span></span><span class="line"><span class="cl"><span class="nf">factorial</span> <span class="n">n</span> <span class="ow">=</span> <span class="n">factorial</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="nf">factorial</span> <span class="n">n</span> <span class="ow">=</span> <span class="n">n</span> <span class="o">*</span> <span class="n">factorial</span> <span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="c1">-- 3 * factorial (2) : 6</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- 2 * factorial (1) : 2</span>
@@ -430,7 +431,8 @@
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="c1">-- 当然你也可以定义一个乘法的Factorial</span>
 </span></span><span class="line"><span class="cl"><span class="nf">productFactorial</span> <span class="n">n</span> <span class="ow">=</span> <span class="n">product</span> <span class="p">[</span><span class="mi">1</span><span class="o">..</span><span class="n">n</span><span class="p">]</span>
-</span></span><span class="line"><span class="cl">
+</span></span></code></pre></div><p><img alt="以阶乘说明递归何时结束。要求 3 的阶乘，展开为 3 乘 2 的阶乘。继续展开，直到 0 的阶乘为 1。逐层返回，乘回去得到 6。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/haskell-the-language-you-should-learn-detail-2.svg"></p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-haskell" data-lang="haskell"><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="c1">-- 我们能够利用竖线来根据不同情况下的返回值</span>
 </span></span><span class="line"><span class="cl"><span class="nf">isOdd</span> <span class="ow">::</span> <span class="kt">Int</span> <span class="o">-&amp;</span><span class="n">gt</span><span class="p">;</span> <span class="kt">Bool</span>
 </span></span><span class="line"><span class="cl">
@@ -479,7 +481,8 @@
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="c1">-- ------ 高阶函数 -------</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- 能够将一个函数像一个值一样传入到另一个函数中</span>
-</span></span><span class="line"><span class="cl">
+</span></span></code></pre></div><p><img alt="map 如何把函数当成参数。输入，列表 1、2、3。传入函数，每个元素乘以四。返回，新列表 4、8、12。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/haskell-the-language-you-should-learn-detail-3.svg"></p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-haskell" data-lang="haskell"><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="nf">times4</span> <span class="ow">::</span> <span class="kt">Int</span> <span class="o">-&amp;</span><span class="n">gt</span><span class="p">;</span> <span class="kt">Int</span>
 </span></span><span class="line"><span class="cl"><span class="nf">times4</span> <span class="n">x</span> <span class="ow">=</span> <span class="n">x</span> <span class="o">*</span> <span class="mi">4</span>
 </span></span><span class="line"><span class="cl">
@@ -705,7 +708,8 @@
 </span></span><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="c1">-- ------ EXAMPLE: FIBONACCI SEQUENCE ------</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- 1,1,2,3,5,8, ...</span>
-</span></span><span class="line"><span class="cl">
+</span></span></code></pre></div><p><img alt="斐波那契数列怎样延伸。已知前缀，从 1、1 开始。相邻求和，1 加 1 得到 2。继续求和，1 加 2 得到 3。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/haskell-the-language-you-should-learn-detail-4.svg"></p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-haskell" data-lang="haskell"><span class="line"><span class="cl">
 </span></span><span class="line"><span class="cl"><span class="c1">-- 1 : 1 : 代表函数的开始</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- | 表示对于每个 a,b 并将其相加</span>
 </span></span><span class="line"><span class="cl"><span class="c1">-- &amp;lt;- 存储 a + b 之和</span>

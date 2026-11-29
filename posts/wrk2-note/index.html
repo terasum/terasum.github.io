@@ -103,6 +103,7 @@
     <p>首先需要克隆 wrk2 仓库的代码:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">git clone https://github.com/giltene/wrk2.git
 </span></span></code></pre></div><p>编译安装</p>
+<p><img alt="从源码得到压测程序。克隆 wrk2，得到源码目录。make，编译本机可执行文件。安装，在终端启动 wrk。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/wrk2-note-detail-1.svg"></p>
 <pre tabindex="0"><code>make &amp;&amp; sudo make install
 </code></pre><p>注意:</p>
 <p>在macos下编译需要修改一行代码，我的系统版本为<code>10.14</code> Mojave则在<code>deps/luajit/src/Makefile</code>文件<code>293</code>行<br>
@@ -112,12 +113,14 @@
 </span></span></code></pre></div><p>安装完毕之后，就可以进行压力测试了。</p>
 <h2 id="编写压测lua脚本"><a href="#%e7%bc%96%e5%86%99%e5%8e%8b%e6%b5%8blua%e8%84%9a%e6%9c%ac" class="header-anchor"></a>编写压测lua脚本
 </h2><p>以post测试为例,编写如下lua脚本：</p>
+<p><img alt="Lua 请求脚本的三个部分。方法，POST。请求体，放入待发送的 JSON。请求头，说明内容为 application/json。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/wrk2-note-detail-2.svg"></p>
 <p><code>post.lua</code></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-lua" data-lang="lua"><span class="line"><span class="cl"><span class="n">wrk.method</span> <span class="o">=</span> <span class="s2">&#34;POST&#34;</span>
 </span></span><span class="line"><span class="cl"><span class="n">wrk.body</span>   <span class="o">=</span> <span class="s2">&#34;{</span><span class="se">\&#34;</span><span class="s2">jsonrpc</span><span class="se">\&#34;</span><span class="s2">:</span><span class="se">\&#34;</span><span class="s2">2.0</span><span class="se">\&#34;</span><span class="s2">, </span><span class="se">\&#34;</span><span class="s2">method</span><span class="se">\&#34;</span><span class="s2">: </span><span class="se">\&#34;</span><span class="s2">node_getNodeStates</span><span class="se">\&#34;</span><span class="s2">, </span><span class="se">\&#34;</span><span class="s2">id</span><span class="se">\&#34;</span><span class="s2">: 1}&#34;</span>
 </span></span><span class="line"><span class="cl"><span class="n">wrk.headers</span><span class="p">[</span><span class="s2">&#34;Content-type&#34;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&#34;application/json&#34;</span>
 </span></span></code></pre></div><h2 id="压力测试"><a href="#%e5%8e%8b%e5%8a%9b%e6%b5%8b%e8%af%95" class="header-anchor"></a>压力测试
 </h2><p>wrk拥有如下选项：</p>
+<p><img alt="示例如何分配压测资源。线程，使用 10 个工作线程。连接，总共维持 10 条连接。持续时间，运行 30 秒。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/wrk2-note-detail-3.svg"></p>
 <pre tabindex="0"><code>Usage: wrk &lt;options&gt; &lt;url&gt;
   Options:
     -c, --connections &lt;N&gt;  需要保持的连接数量
@@ -134,6 +137,7 @@
     -v, --version          打印版本细节
     -R, --rate        &lt;T&gt;  TPS [必填参数]
 </code></pre><p>简单测试命令:</p>
+<p><img alt="从目标速率读到延迟统计。目标速率，全程合计每秒 50 个请求。执行，向本地服务发送脚本定义的请求。观察，用 -L 查看延迟分布。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/wrk2-note-detail-4.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">./wrk -t10 -c10 -d30s -R50 -L --script<span class="o">=</span>post.lua http://localhost:8081
 </span></span></code></pre></div>
 </section>

@@ -139,6 +139,7 @@
     </blockquote>
 <h2 id="步骤2-安装package-control-插件管理工具"><a href="#%e6%ad%a5%e9%aa%a42-%e5%ae%89%e8%a3%85package-control-%e6%8f%92%e4%bb%b6%e7%ae%a1%e7%90%86%e5%b7%a5%e5%85%b7" class="header-anchor"></a>步骤2: 安装Package Control (插件管理工具)
 </h2><p>如果想安装其他的插件，需要先安装这个Package Control 插件，请遵照这个链接中的安装教程：</p>
+<p><img alt="插件管理器与普通插件的安装顺序。安装编辑器，先能正常启动 Sublime Text。安装管理器，启用 Package Control。选择插件，通过管理器查找并安装。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/sublime-text-installation-proxy-plugin-detail-1.svg"></p>
 <p><a class="link" href="https://sublime.wbond.net/installation"  target="_blank" rel="noopener"
     >Package Control Install</a></p>
 <p>注意：如果你在使用代理，可能需要手动下载并安装这个包，安装完成之后，需要重启下sublime text (出于安全因素的考虑)</p>
@@ -157,6 +158,7 @@
     </blockquote>
 <h2 id="步骤2附-package-control的代理设置"><a href="#%e6%ad%a5%e9%aa%a42%e9%99%84-package-control%e7%9a%84%e4%bb%a3%e7%90%86%e8%ae%be%e7%bd%ae" class="header-anchor"></a>步骤2（附）: Package Control的代理设置
 </h2><p>如果你需要在代理环境中使用<code>Sublime Text</code> ，那么你需要配置一下代理来让<code>Package Control</code> 正常工作。</p>
+<p><img alt="Package Control 的网络请求经过哪里。管理器，读取用户级代理设置。代理服务，转发对包仓库的请求。包仓库，返回索引或插件文件。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/sublime-text-installation-proxy-plugin-detail-2.svg"></p>
 <p>将以下代码加入到<br>
 <code>Preferences &gt; Package Settings &gt; Package Control &gt; Settings – User</code><br>
 中：</p>
@@ -171,6 +173,7 @@
 <p>完成之后，<strong>重启下Sublime Text</strong></p>
 <h2 id="步骤3-安装sublime-text的插件"><a href="#%e6%ad%a5%e9%aa%a43-%e5%ae%89%e8%a3%85sublime-text%e7%9a%84%e6%8f%92%e4%bb%b6" class="header-anchor"></a>步骤3: 安装Sublime Text的插件
 </h2><p>现在，你可以安装所有能让Sublime Text更酷的插件! 以下的步骤是安装所有插件需要的步骤：</p>
+<p><img alt="从命令面板安装一个插件。打开命令面板，查找安装包命令。查看包列表，按名称选中目标插件。安装完成，按插件要求启用或配置。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/sublime-text-installation-proxy-plugin-detail-3.svg"></p>
 <ol>
 <li><code>Cmd+shift+P (OSX) / Ctrl+Shift+P (Win/Linux)</code></li>
 <li>输入：Install Packsge</li>
@@ -213,6 +216,7 @@ For more information about PreDawn and the options available have a look here <a
     </blockquote>
 <h2 id="步骤5-sublime-text的用户设置"><a href="#%e6%ad%a5%e9%aa%a45-sublime-text%e7%9a%84%e7%94%a8%e6%88%b7%e8%ae%be%e7%bd%ae" class="header-anchor"></a>步骤5: Sublime Text的用户设置：
 </h2><p>想要改变<code>SublimeText</code>的默认设置，你需要把你的个人设置添加到<code>User Settings</code>文件中，你可以在<code>Preferences &amp;gt; Settings – User</code>找到并编辑这个文件：</p>
+<p><img alt="默认设置与用户设置怎样配合。默认设置，提供可用选项及原始值。用户设置，保存个人需要覆盖的选项。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/sublime-text-installation-proxy-plugin-detail-4.svg"></p>
 <p>下面的是我自己添加的：</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-json" data-lang="json"><span class="line"><span class="cl"><span class="c1">// Colour Scheme &amp; Theme (for ST3)
 </span></span></span><span class="line"><span class="cl">

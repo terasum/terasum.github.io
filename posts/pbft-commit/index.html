@@ -106,10 +106,12 @@
 <p>打开两条消息就会发现，A 把同一条消息发了两遍。D 手上只有自己和 A 两个副本的确认。即使稍后凑够第三个副本，票归谁也还有一个悬念：排在 41 号的请求要买什么？</p>
 <h2 id="d-凭什么发出自己的-commit"><a href="#d-%e5%87%ad%e4%bb%80%e4%b9%88%e5%8f%91%e5%87%ba%e8%87%aa%e5%b7%b1%e7%9a%84-commit" class="header-anchor"></a>D 凭什么发出自己的 COMMIT
 </h2><p>先往前翻几行。P 发给备份的提议叫 PRE-PREPARE，里面有视图号、序号和请求摘要。视图标识这一轮由谁担任主副本，序号决定操作的执行次序。假设当前是视图 7，D 收到 Alice 的请求原文，算出摘要 d。它能核对客户端和主副本的身份，序号 42 也在自己接受的范围内，才有理由继续处理。若 D 已经接受了同一视图、同一序号的另一份提议，换了摘要的消息就过不了这一关。</p>
+<p><img alt="D 的准备证据怎样凑齐。收到提议，核对视图 7、序号 42、摘要 d。记录准备，自己的 PREPARE 与 A 的相匹配。进入 prepared，可以发出自己的 COMMIT。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/pbft-commit-detail-1.svg"></p>
 <p>D 接受提议后，会把自己的 PREPARE 记入日志，并发给其他副本。接下来收到 A 的 PREPARE，D 要逐项对上视图 7、序号 42 和摘要 d。对得上，加上 D 自己那份，已经有两个不同备份认可这个安排。此时 D 同时持有请求原文、P 的提议和两份匹配的 PREPARE，这才达到了协议里的 <code>prepared</code> 条件，可以发出开头那条 COMMIT。P 在这一阶段发的是提议，不能顺手把 P 再算成一个发过 PREPARE 的备份。</p>
 <p>为什么两份就够？四个副本里至多有一个会任意行事。算上提出安排的 P，已经有三个身份参与。如果另一台正常副本也能为同一位置凑齐三方，却认定那里排着另一份请求，两组三方至少有两个身份重合。其中至少一个是正常副本，而它不会在同一视图里认可同一位置上的两个摘要。</p>
 <h2 id="还差谁的一票"><a href="#%e8%bf%98%e5%b7%ae%e8%b0%81%e7%9a%84%e4%b8%80%e7%a5%a8" class="header-anchor"></a>还差谁的一票
 </h2><p>D 知道自己已经 prepared，却不知道 A 有没有收齐那两份 PREPARE。A 可能只看到了 P 的提议，发出了自己的 PREPARE，随后网络就断了。等到 D 收到 A 的 COMMIT，才多了一条消息，表明 A 声称自己已经收齐。四副本容许一个说假话，因此 D 要收齐三个不同副本的 COMMIT，才知道至少有两个正常副本走到了 prepared。即使以后换主，这些副本保存的准备记录也能约束新视图如何安排 42 号。</p>
+<p><img alt="D 如何看待三条到达的消息。D 的 COMMIT，一个独立身份。A 连发两次，仍只贡献一个身份。P 的匹配消息，凑齐第三个独立身份。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/pbft-commit-detail-2.svg"></p>
 <p><img alt="在 D 的日志中，D 和 A 的 COMMIT 算两份。A 重发后仍是两份，P 的匹配消息到达才满三份。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/pbft-commit-votes.svg"></p>
 <p>要在实现里看见这个差别，可以把 D 的日志截取出来。下面只取已通过身份认证的 COMMIT，D 本地也已 prepared，只检查这些记录里有几个不同的发送者支持 42 号请求：</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="n">request</span> <span class="o">=</span> <span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">42</span><span class="p">,</span> <span class="s2">&#34;d&#34;</span><span class="p">)</span>
@@ -125,6 +127,7 @@
 </span></span></code></pre></div><p>P 可以参与 COMMIT。刚才忽略 P 发来的第一条，是因为序号差了一位。等到最后一行，即使 B 一直没有回复，D 也已经满足本地提交条件。反过来，若网络乱序，三份 COMMIT 先到，D 自己还缺匹配的 PREPARE，它可以先记下这些消息，等本地 prepared 条件满足后再判断。把收包回调写成“计数到三就执行”，这两种到达顺序会让同一份请求得到不同的待遇。</p>
 <h2 id="42-号提交了那张票归谁"><a href="#42-%e5%8f%b7%e6%8f%90%e4%ba%a4%e4%ba%86%e9%82%a3%e5%bc%a0%e7%a5%a8%e5%bd%92%e8%b0%81" class="header-anchor"></a>42 号提交了，那张票归谁
 </h2><p>再看售票服务。假设 D 刚执行完 40 号，41 号还缺消息，42 号已经在本地提交。此刻 D 可以记下 42 号，却还得把票留在库存里。要是 41 号恰好是 Bob 买最后一张票，先执行 42 号的 D 会告诉 Alice 买到了票，按序执行的 A 却会把票卖给 Bob。四台机器就算同意了完全相同的序号，只要执行次序不同，库存也会算出两个答案。</p>
+<p><img alt="最后一张票应按哪个顺序卖。序号 42 已提交，仍需等待前序请求。先执行 41，更新可出售票数。再执行 42，根据此时余票答复。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/pbft-commit-detail-3.svg"></p>
 <p>等 41 号可以执行，D 先处理 Bob，再处理 Alice。如果 Bob 买走最后一张，D 给 Alice 的答复就是售罄。这份答复仍然有意义：提交保障的是 Alice 的请求占据 42 号，并按这个次序得到处理，业务结果取决于轮到她时的库存。客户端在普通请求路径上收到两个不同副本对自己这次请求给出的一致结果，就足以接受答复，因为其中至少一个来自正常副本。</p>
 <p>所以下次翻 D 的日志，看到第三行 COMMIT，先看发送方；看到第三个不同的发送方，再看它们认的是不是同一个提议。要回答客服问的那句“Alice 到底买到票了吗”，最直接的记录仍是 D 执行完 41 号之后，给 42 号写下了什么结果。</p>
 

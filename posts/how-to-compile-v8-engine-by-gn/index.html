@@ -125,7 +125,8 @@
 </span></span></code></pre></div><p>现在v8在github上面有源码镜像，你只需要<code>git clone</code>下来即可。</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">$ git clone git@github.com:v8/v8.git
 </span></span></code></pre></div><h2 id="获取依赖"><a href="#%e8%8e%b7%e5%8f%96%e4%be%9d%e8%b5%96" class="header-anchor"></a>获取依赖
-</h2><h3 id="depot_tools"><a href="#depot_tools" class="header-anchor"></a>depot_tools
+</h2><p><img alt="从 V8 检出得到构建依赖。源码目录，确定当前检出版本。depot_tools，提供依赖管理工具。gclient sync，同步该检出需要的依赖。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/how-to-compile-v8-engine-by-gn-detail-1.svg"></p>
+<h3 id="depot_tools"><a href="#depot_tools" class="header-anchor"></a>depot_tools
 </h3><p>首先<code>git clone</code>如下的仓库：</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">$ git clone https://chromium.googlesource.com/chromium/tools/depot_tools.git
 </span></span></code></pre></div>
@@ -171,6 +172,7 @@
 </h2><p>v8使用<a class="link" href="https://ninja-build.org/"  target="_blank" rel="noopener"
     >Ninja</a>作为编译工具，同时使用<a class="link" href="https://chromium.googlesource.com/chromium/src/&#43;/lkcr/tools/gn/docs/quick_start.md"  target="_blank" rel="noopener"
     >GN</a>来生成<code>.ninja</code>文件。</p>
+<p><img alt="GN 如何准备一个构建目录。构建参数，选择目标架构和构建模式。gn gen，根据参数生成构建规则。输出目录，供 Ninja 读取。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/how-to-compile-v8-engine-by-gn-detail-2.svg"></p>
 <p>使用GN可以生成不同平台的编译配置文件：</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">gn gen out.gn/x64.release
 </span></span></code></pre></div><p>当然你也可以在生成编译配置的时候传入一些参数:</p>
@@ -215,11 +217,13 @@
 </span></span></code></pre></div><p>请注意，官方wiki文档中使用的<code>tools/dev/v8gen.py x64.release</code>一直由于缺少什么文件导致无法运行，如果你也遇到本问题，请参考本文。</p>
 <h2 id="编译"><a href="#%e7%bc%96%e8%af%91" class="header-anchor"></a>编译
 </h2><p>编译完整的V8代码（假设是x64.relrease）</p>
+<p><img alt="同一输出目录可以构建哪些目标。默认目标，Ninja 按默认规则构建。指定 d8，构建命令行 shell 及其依赖。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/how-to-compile-v8-engine-by-gn-detail-3.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">ninja -C out.gn/x64.release
 </span></span></code></pre></div><p>如果想编译特定目标，比如<code>d8</code>：</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">ninja -C out.gn/x64.release d8
 </span></span></code></pre></div><h2 id="生成开发项目"><a href="#%e7%94%9f%e6%88%90%e5%bc%80%e5%8f%91%e9%a1%b9%e7%9b%ae" class="header-anchor"></a>生成开发项目
 </h2><p>如果想使用xcode进行开发，你可以这样做：</p>
+<p><img alt="从 GN 配置生成 Xcode 工程。选择输出目录，隔离这组构建配置。生成 IDE 项目，使用 GN 的 Xcode 选项。打开工作区，在 Xcode 中浏览项目。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/how-to-compile-v8-engine-by-gn-detail-4.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">gn gen out/gn --ide<span class="o">=</span>xcode
 </span></span></code></pre></div><p>然后用<code>xcode</code>打开即可</p>
 <pre tabindex="0"><code>open out/gn/ninja/all.xcworkspace

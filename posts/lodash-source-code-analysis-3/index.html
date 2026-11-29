@@ -111,6 +111,7 @@
     >Lodash 源码分析（二）“Function” Methods</a>)分别分析了Lodash “Function” 中的一些重要函数，也给出了简化的实现，为理解其内部机理和执行方式提供了便利。这篇文章将专注于Array，Array是Lodash中非常重要的内容，我们将分析其代码实现以及同类似库中的实现对比。</p>
 <h2 id="_head"><a href="#_head" class="header-anchor"></a>_.head
 </h2><p><code>_.head</code>函数其实很简单，返回一个数组的第一个元素，完全可以在两三行代码中实现。可以看到Lodash中是这么实现的：</p>
+<p><img alt="head 怎样处理空输入。取首元素，检查数组和长度。有元素，返回下标 0 的值。没有元素，返回 undefined。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-3-detail-1.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kd">function</span> <span class="nx">head</span><span class="p">(</span><span class="nx">array</span><span class="p">)</span> <span class="p">{</span>
 </span></span><span class="line"><span class="cl">   <span class="k">return</span> <span class="p">(</span><span class="nx">array</span> <span class="o">&amp;&amp;</span> <span class="nx">array</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span> <span class="o">?</span> <span class="nx">array</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">:</span> <span class="kc">undefined</span><span class="p">;</span>
 </span></span><span class="line"><span class="cl"><span class="p">}</span>
@@ -123,6 +124,7 @@
 </span></span><span class="line"><span class="cl"><span class="p">});</span>
 </span></span></code></pre></div><p>这个函数就有点意思了，用了柯里化，是一个函数式的实现，当<code>head</code>函数返回一个<code>nth(0)</code>时，其实返回的是一个柯里化之后的函数，然后再接受一个数组，判断数组类型之后返回<code>list[offset]</code>的值。</p>
 <p>再看看Lodash的<code>nth</code>的实现：</p>
+<p><img alt="数组末尾也可以作为计数起点。下标 0，三个元素中的第一个。下标 2，三个元素中的第三个。下标 -1，从末尾数第一个。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-3-detail-2.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kd">function</span> <span class="nx">nth</span><span class="p">(</span><span class="nx">array</span><span class="p">,</span> <span class="nx">n</span><span class="p">)</span> <span class="p">{</span>
 </span></span><span class="line"><span class="cl">   <span class="k">return</span> <span class="p">(</span><span class="nx">array</span> <span class="o">&amp;&amp;</span> <span class="nx">array</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span> <span class="o">?</span> <span class="nx">baseNth</span><span class="p">(</span><span class="nx">array</span><span class="p">,</span> <span class="nx">toInteger</span><span class="p">(</span><span class="nx">n</span><span class="p">))</span> <span class="o">:</span> <span class="kc">undefined</span><span class="p">;</span>
 </span></span><span class="line"><span class="cl"><span class="p">}</span>
@@ -138,6 +140,7 @@
 </span></span></code></pre></div><p>仔细对比两个库的实现，两个库都允许负下标的处理，但是对于Ramda而言，如果list是一个<code>null</code>或者<code>undefined</code>类型的数据的话，将会抛出<code>TypeError</code>，而Lodash则优雅一些。</p>
 <h2 id="_join"><a href="#_join" class="header-anchor"></a>_.join
 </h2><p><code>_.join</code>函数是另一个简单的函数：</p>
+<p><img alt="用连接符串起三个数组项。输入数组，甲、乙、丙。连接符，只插入相邻元素之间。生成字符串，甲／乙／丙。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-3-detail-3.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kd">var</span> <span class="nx">arrayProto</span> <span class="o">=</span> <span class="nb">Array</span><span class="p">.</span><span class="nx">prototype</span><span class="p">;</span>
 </span></span><span class="line"><span class="cl"><span class="kd">var</span> <span class="nx">nativeJoin</span> <span class="o">=</span> <span class="nx">arrayProto</span><span class="p">.</span><span class="nx">join</span><span class="p">;</span>
 </span></span><span class="line"><span class="cl">
@@ -171,6 +174,7 @@
 </span></span><span class="line"><span class="cl"><span class="c1">// 1,2,3
 </span></span></span></code></pre></div><h2 id="_remove"><a href="#_remove" class="header-anchor"></a>_.remove
 </h2><p>这个方法很有意思，我们可以看到不同的实现方式（通常实现/函数式实现），两种实现差别很大，所以拿出来分析一下。</p>
+<p><img alt="remove 同时影响两个数组。逐项检查，运行传入的判断函数。满足条件，进入返回的移除元素数组。不满足条件，留在原数组中。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-3-detail-4.svg"></p>
 <p>先看看Lodash的实现：</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl">    <span class="cm">/**
 </span></span></span><span class="line"><span class="cl"><span class="cm">     * Removes all elements from `array` that `predicate` returns truthy for

@@ -105,11 +105,13 @@
     <p>合约的余额查询返回 7，你绕过 getter 直接读存储，却在槽 1 读到整整 32 字节零。区块号、合约地址和账户都对过了。最容易得出的结论是节点还没同步；更值得先问一句的是，槽 1 里本来该放什么？</p>
 <h2 id="一个空槽怎样把两张表分开"><a href="#%e4%b8%80%e4%b8%aa%e7%a9%ba%e6%a7%bd%e6%80%8e%e6%a0%b7%e6%8a%8a%e4%b8%a4%e5%bc%a0%e8%a1%a8%e5%88%86%e5%bc%80" class="header-anchor"></a>一个空槽怎样把两张表分开
 </h2><p>假设合约按这个次序声明了 <code>uint256 version</code> 和 <code>mapping(address =&gt; uint256) public balances</code>。第一个变量占满槽 0，编译器给 balances 分到槽 1。对每个地址都留一格显然不可行，也没有必要先把所有键排成一张连续的表。Solidity 把这个 1 当作寻找每个键的共同起点，实际值放在另一个计算出来的位置。</p>
+<p><img alt="三项声明各占哪一个基槽。槽 0，version 的值。槽 1，参与计算 balances 的条目位置。槽 2，参与计算 refunds 的条目位置。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/solidity-mapping-slot-detail-1.svg"></p>
 <p>紧接着再声明一张类型相同的 refunds，它会分到基槽 2。同一个地址可以同时在两张表里出现。哪怕余额和退款一开始恰好都是 7，更新余额也不能覆盖退款。参与计算的基槽正是区分这两个位置的那部分数据。直接读两个基槽，可能两处都是零；这不能告诉你哪张表被写过。</p>
 <p><img alt="余额 7 存在什么位置。在合约地址下读取这个槽得到 7。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/solidity-mapping-slot.svg"></p>
 <p>设要查询的地址是低位为 aa、其余位全零的地址。对这个 address 键，先把 20 字节地址在左侧补零到 32 字节，再把基槽 1 写成另一个 32 字节大端整数，最后拼接并取 Keccak-256。输入恰好 64 字节，前一个字以 aa 收尾，后一个字以 01 收尾。把地址的文本连同“0x”拿去哈希，或者用普通 SHA3-256，都会得到另一个位置。换成 bytes 或 string 类型的键时，键的编码规则也不同，不能把这里的补零一概照搬。</p>
 <h2 id="怎样证明读的是同一份余额"><a href="#%e6%80%8e%e6%a0%b7%e8%af%81%e6%98%8e%e8%af%bb%e7%9a%84%e6%98%af%e5%90%8c%e4%b8%80%e4%bb%bd%e4%bd%99%e9%a2%9d" class="header-anchor"></a>怎样证明读的是同一份余额
 </h2><p>在有 ethers 的脚本里，标准 ABI 编码器能替我们生成这 64 字节。下面采用 ethers 5 的接口，只计算槽号，不需要连接节点：</p>
+<p><img alt="同一余额的两条读法如何核对。固定区块，选定合约和账户。计算位置，用地址和基槽求条目槽号。比较，将原始槽值与 getter 返回值对照。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/solidity-mapping-slot-detail-2.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kr">const</span> <span class="p">{</span> <span class="nx">utils</span> <span class="p">}</span> <span class="o">=</span> <span class="nx">require</span><span class="p">(</span><span class="s2">&#34;ethers&#34;</span><span class="p">);</span>
 </span></span><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">account</span> <span class="o">=</span> <span class="s2">&#34;0x00000000000000000000000000000000000000aa&#34;</span><span class="p">;</span>
 </span></span><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">slot</span> <span class="o">=</span> <span class="nx">p</span> <span class="p">=&gt;</span> <span class="nx">utils</span><span class="p">.</span><span class="nx">keccak256</span><span class="p">(</span>
@@ -120,6 +122,7 @@
 <p>两个查询都明确传区块号还有一个好处：查到的分歧不可能仅仅是两次 latest 中间又出了块。若读的是旧区块，还得选能提供相应历史状态的节点。RPC 告诉你缺少旧状态，与成功返回一个内容全零的槽应当分开处理。</p>
 <h2 id="基槽正确为什么还是读错了合约"><a href="#%e5%9f%ba%e6%a7%bd%e6%ad%a3%e7%a1%ae%e4%b8%ba%e4%bb%80%e4%b9%88%e8%bf%98%e6%98%af%e8%af%bb%e9%94%99%e4%ba%86%e5%90%88%e7%ba%a6" class="header-anchor"></a>基槽正确，为什么还是读错了合约
 </h2><p>把这个例子搬到代理合约上，很容易在最后一步出错。实现合约提供代码，但通过代理的 DELEGATECALL 执行时，读写发生在代理的存储上下文。哈希公式没变，给 RPC 的第一个地址却应当是代理。若一边对代理调用 getter，一边去实现地址读槽，两边查的是两份状态。</p>
+<p><img alt="执行的代码和存储可以属于谁。代理转发，通过 delegatecall 执行。实现地址，提供要执行的代码。代理地址，持有这次调用操作的存储。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/solidity-mapping-slot-detail-3.svg"></p>
 <p>同样值得核对的是编译时的完整声明顺序。继承来的状态变量、被打包进同一槽的小整数，都会影响后面变量的布局。这里知道基槽为 1，是因为我们明确给出了只有一个完整字排在它前面。实际核查时先看对应编译产物里的存储布局，再确定基槽、键类型、合约地址和区块。回到最初的零，它说明的是槽 1 的内容。真正回答“这个账户还有多少余额”的，是那 64 个输入字节带你找到的位置。</p>
 
 </section>

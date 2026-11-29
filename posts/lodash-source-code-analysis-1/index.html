@@ -109,6 +109,7 @@
     >源docs</a>写得也很好，还有很多样例。</p>
 <h2 id="_after"><a href="#_after" class="header-anchor"></a>_.after
 </h2><p><code>_.after</code>函数几乎是Lodash中最容易理解的一个函数了，它一共有两个参数，第一个参数是调用次数<code>n</code>,第二个参数是<code>n</code>次调用之后执行的函数<code>func</code>。</p>
+<p><img alt="after 的门槛设为三次。第一次调用，计数降到二。第二次调用，计数降到一。第三次调用，计数降到零，执行原函数。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-1-detail-1.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kd">function</span> <span class="nx">after</span><span class="p">(</span><span class="nx">n</span><span class="p">,</span> <span class="nx">func</span><span class="p">)</span> <span class="p">{</span>
 </span></span><span class="line"><span class="cl">      <span class="k">if</span> <span class="p">(</span><span class="k">typeof</span> <span class="nx">func</span> <span class="o">!=</span> <span class="s1">&#39;function&#39;</span><span class="p">)</span> <span class="p">{</span>
 </span></span><span class="line"><span class="cl">        <span class="k">throw</span> <span class="k">new</span> <span class="nx">TypeError</span><span class="p">(</span><span class="nx">FUNC_ERROR_TEXT</span><span class="p">);</span>
@@ -121,6 +122,7 @@
 </span></span><span class="line"><span class="cl">      <span class="p">};</span>
 </span></span><span class="line"><span class="cl">    <span class="p">}</span>
 </span></span></code></pre></div><p>这个函数的核心代码就是：</p>
+<p><img alt="跨过门槛后继续调用会怎样。包装函数被调用，先递减内部计数。计数仍大于零，本次跳过原函数。计数小于一，用本次参数执行原函数。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-1-detail-2.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="nx">func</span><span class="p">.</span><span class="nx">apply</span><span class="p">(</span><span class="k">this</span><span class="p">,</span><span class="nx">arguments</span><span class="p">);</span>
 </span></span></code></pre></div><p>但是一定要注意，这个函数中有闭包的应用，就是这个参数<code>n</code>。<code>n</code>本应该在函数<code>_.after</code>返回的时候就应该从栈空间回收，但事实上它还被返回的函数引用着，一直在内存中：</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="k">return</span> <span class="kd">function</span><span class="p">()</span> <span class="p">{</span>
@@ -182,6 +184,7 @@
 </span></span></code></pre></div><p>这是因为<code>bar</code>的<code>this</code>应该指向的是<code>_.after</code>创建的函数的<code>this</code>,而这个函数是由<code>foo</code>函数调用的，因此<code>this</code>实际上指向就是<code>foo</code>。</p>
 <h2 id="_map"><a href="#_map" class="header-anchor"></a>_.map
 </h2><p><code>_.map</code>函数我们几乎随处可见，这个函数应用也相当广泛。</p>
+<p><img alt="映射保留元素的位置。输入，一组元素。逐项调用，分别计算转换后的值。输出数组，按原来次序收集结果。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-1-detail-3.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kd">function</span> <span class="nx">map</span><span class="p">(</span><span class="nx">collection</span><span class="p">,</span> <span class="nx">iteratee</span><span class="p">)</span> <span class="p">{</span>
 </span></span><span class="line"><span class="cl">      <span class="kd">var</span> <span class="nx">func</span> <span class="o">=</span> <span class="nx">isArray</span><span class="p">(</span><span class="nx">collection</span><span class="p">)</span> <span class="o">?</span> <span class="nx">arrayMap</span> <span class="o">:</span> <span class="nx">baseMap</span><span class="p">;</span>
 </span></span><span class="line"><span class="cl">      <span class="k">return</span> <span class="nx">func</span><span class="p">(</span><span class="nx">collection</span><span class="p">,</span> <span class="nx">getIteratee</span><span class="p">(</span><span class="nx">iteratee</span><span class="p">,</span> <span class="mi">3</span><span class="p">));</span>
@@ -275,6 +278,7 @@
 </span></span></code></pre></div><p>上面的分析就是抛砖引玉，先给出数组的分析，别的非数组，例如对象的遍历处理则会走到别的分支进行处理，各位看官有兴趣可以深入研究。</p>
 <h2 id="_ary"><a href="#_ary" class="header-anchor"></a>_.ary
 </h2><p>这个函数是用来限制参数个数的。这个函数咋一看好像没有什么用，但我们考虑如下场景，将一个字符列表<code>['6','8','10']</code>转为整型列表<code>[6,8,10]</code>，用<code>_.map</code>实现，我们自然而然会写出这样的代码：</p>
+<p><img alt="ary 怎样限制传给函数的实参。包装层，收到调用者传入的参数。限制范围以内，保留并传给原函数。超过上限，截去多出的参数。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/lodash-source-code-analysis-1-detail-4.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kr">const</span> <span class="nx">_</span> <span class="o">=</span> <span class="nx">require</span><span class="p">(</span><span class="s2">&#34;lodash&#34;</span><span class="p">);</span>
 </span></span><span class="line"><span class="cl"><span class="nx">_</span><span class="p">.</span><span class="nx">map</span><span class="p">([</span><span class="s1">&#39;6&#39;</span><span class="p">,</span><span class="s1">&#39;8&#39;</span><span class="p">,</span><span class="s1">&#39;10&#39;</span><span class="p">],</span><span class="nb">parseInt</span><span class="p">);</span>
 </span></span></code></pre></div><p>好像很完美，我们输出看看：</p>

@@ -255,6 +255,7 @@ Took 0m 21s (138 steps on average)</p>
 <p>当然我们在看看计算步数，暴力穷举平均花费了5193步，非常接近10331/2（曲线阶数的一半），Baby-step和Pollard’s rho花费了152步和138步两个步数都很接近10331的平方根(101.64)。</p>
 <h3 id="最终结论"><a href="#%e6%9c%80%e7%bb%88%e7%bb%93%e8%ae%ba" class="header-anchor"></a>最终结论
 </h3><p>我们讨论了很多算法，同时也给出了相当的数据。但是我们一直都有一个问题，就是：算法能够在很多方面加以提升，比如硬件，特殊针对于计算离散对数的硬件也会出现。</p>
+<p><img alt="同一群阶下的工作量尺度。逐一枚举，随群阶近似线性增长。通用平方根算法，随群阶的平方根增长。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/elliptic-curve-cryptography_a-gentle-introduction_4-detail-1.svg"></p>
 <p>实际上在今天提升硬件的方法看上去是不实际的，并不是说这个方法不可行，而是我们又更加好的办法（记住，现在还没有严谨的证明离散对数的复杂性）。</p>
 <p>##Shor’s algorithm
 如果现在的技术不可行，那么未来的技术呢？好吧，现在有些事变得有些令人担忧：实际上存在一种<a class="link" href="https://en.wikipedia.org/wiki/Quantum_algorithm"  target="_blank" rel="noopener"
@@ -264,6 +265,7 @@ Took 0m 21s (138 steps on average)</p>
 <p>上面的只是让你知道状态叠加的强大力量，，但是Shor’s算法目前还是没有办法实现的，实际上其实更加复杂。其中比较复杂的一点是，当我们能够“模拟”同时有n种状态的时候，我们需要输出的是一个答案而不是一堆答案（即，我们需要知道单一的对数，而不是一堆可能错误的对数）。</p>
 <h2 id="ecc-和rsa"><a href="#ecc-%e5%92%8crsa" class="header-anchor"></a>ECC 和RSA
 </h2><p>现在让我们忘了该死的量子计算，这个问题目前还不能作为一个严重的问题，现在我们需要讨论的问题是<strong>在RSA还不错的情况下，为什么要用椭圆曲线呢？</strong></p>
+<p><img alt="两类公钥系统依赖的数学问题。椭圆曲线，已知公钥点，求对应的私有标量。RSA 模数，将大合数分解为其素因子。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/elliptic-curve-cryptography_a-gentle-introduction_4-detail-2.svg"></p>
 <p>一个由NIST给出的快速答案，它给出了一个<a class="link" href="https://www.nsa.gov/business/programs/elliptic_curve.shtml"  target="_blank" rel="noopener"
     >同等安全等级下的密钥大小对比表</a>：</p>
 <div class="table-wrapper"><table>

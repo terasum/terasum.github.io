@@ -87,7 +87,9 @@
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">go get github.com/golang/mock/gomock
 </span></span><span class="line"><span class="cl">go get github.com/golang/mock/mockgen
 </span></span></code></pre></div><p>第一个是代码依赖，第二个是命令行工具（特别好用）。</p>
+<p><img alt="运行库和生成工具各做什么。mockgen，根据接口生成测试替身。gomock，运行测试时记录并检查调用。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/use-gomock-to-mock-testing-detail-1.svg"></p>
 <p>下面用一个非常简单的例子来说明gomock是如何工作的：</p>
+<p><img alt="公司代码依赖同一个 Talker 接口。Meeting，通过接口调用 SayHello。真实实现，由 Person 提供回答。单元测试，注入 MockTalker。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/use-gomock-to-mock-testing-detail-2.svg"></p>
 <p>我在<code>$GOPATH/src</code>目录下新建一个项目：<code>hellomock</code>，在<code>$GOPATH/src/hellomock</code>目录下新建<code>hellomock.go</code>，并定义一个接口<code>Talker</code>:</p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-go" data-lang="go"><span class="line"><span class="cl"><span class="kn">package</span><span class="w"> </span><span class="nx">hellomock</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">
@@ -200,6 +202,7 @@
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">_mr</span><span class="p">.</span><span class="nx">mock</span><span class="p">.</span><span class="nx">ctrl</span><span class="p">.</span><span class="nf">RecordCall</span><span class="p">(</span><span class="nx">_mr</span><span class="p">.</span><span class="nx">mock</span><span class="p">,</span><span class="w"> </span><span class="s">&#34;SayHello&#34;</span><span class="p">,</span><span class="w"> </span><span class="nx">arg0</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="p">}</span><span class="w">
 </span></span></span></code></pre></div><p>接下来看看如何去使用这个mock对象，新建一个单元测试：</p>
+<p><img alt="一条期望如何对应一次调用。EXPECT，登记 SayHello 的目标参数。Meeting，触发对替身的实际调用。Return，返回测试指定的回答。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/use-gomock-to-mock-testing-detail-3.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-go" data-lang="go"><span class="line"><span class="cl"><span class="kd">func</span><span class="w"> </span><span class="nf">TestCompany_Meeting2</span><span class="p">(</span><span class="nx">t</span><span class="w"> </span><span class="o">*</span><span class="nx">testing</span><span class="p">.</span><span class="nx">T</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nx">ctl</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">gomock</span><span class="p">.</span><span class="nf">NewController</span><span class="p">(</span><span class="nx">t</span><span class="p">)</span><span class="w">
 </span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nx">mock_talker</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="nx">mock_hellomock</span><span class="p">.</span><span class="nf">NewMockTalker</span><span class="p">(</span><span class="nx">ctl</span><span class="p">)</span><span class="w">
@@ -215,6 +218,7 @@
 </span></span><span class="line"><span class="cl">ok      hellomock   0.015s
 </span></span></code></pre></div><p>可以看到，返回的是我们在mock对象上定义的返回值。</p>
 <p>需要说明的一点是，mock对象的<code>SayHello</code>可以接受的参数有<code>gomock.Eq(x interface{})</code>和<code>gomock.Any()</code>，前一个要求测试用例入餐严格符合<code>x</code>，第二个允许传入任意参数。比如我们在注释掉的测试中传入了”张全蛋”，结果报错，测试失败：</p>
+<p><img alt="匹配参数时约束有多宽。Eq，要求传入参数和指定值匹配。Any，接受任意参数。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/use-gomock-to-mock-testing-detail-4.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-shell" data-lang="shell"><span class="line"><span class="cl">/usr/local/go/bin/go <span class="nb">test</span> -v hellomock -run ^TestCompany_Meeting2$
 </span></span><span class="line"><span class="cl">    controller.go:113: no matching expected call: *mock_hellomock.MockTalker.SayHello<span class="o">([</span>张全蛋<span class="o">])</span>
 </span></span><span class="line"><span class="cl"><span class="nb">exit</span> status <span class="m">1</span>

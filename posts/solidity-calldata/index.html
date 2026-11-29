@@ -105,11 +105,13 @@
     <p>钱包调用 <code>f(uint256,bytes)</code>，传的是整数 7 和三个字节 aabbcc。你在交易输入里找到了 aabbcc，又在它前面看到了一个 3。看起来挺合理，直到日志告诉你第二个参数是 64。调用方没传过 64，它是哪来的？</p>
 <h2 id="从第几个字节开始数"><a href="#%e4%bb%8e%e7%ac%ac%e5%87%a0%e4%b8%aa%e5%ad%97%e8%8a%82%e5%bc%80%e5%a7%8b%e6%95%b0" class="header-anchor"></a>从第几个字节开始数
 </h2><p>先把最前面四个字节单独划出来。它们是函数选择器，即对规范签名 <code>f(uint256,bytes)</code> 做 Keccak-256 后取前四个字节。它帮助合约找到入口。入口既然已经确定，接下来解码器就知道自己要找一个整数和一串不定长的字节。参数本身不再重复携带类型名称。</p>
+<p><img alt="参数区内三个字的用途。字节 0–31，第一个整数参数 7。字节 32–63，动态尾部相对偏移 64。字节 64–95，bytes 的实际长度。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/solidity-calldata-detail-1.svg"></p>
 <p>从字节 4 开始，每 32 字节画一条线。第一个字的末尾是 07，这是整数 7 的大端表示。第二个字的末尾是 40。因为 bytes 的长度事先未知，把它的内容留到后面，头部只放一个偏移量。两个参数各占一个头部字，尾部自然从参数区的第 64 个字节开始。这个 64 就是十六进制的 40。</p>
 <p><img alt="从整笔输入定位三个负载字节。真正的数据位于字节 100 至 102。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/solidity-calldata.svg"></p>
 <p>把偏移交给整笔输入的切片函数之前，得先加 4。字节 68 开始的一个字是长度，再往后 32 字节才是负载。三个字节靠左放，右侧填充 29 个零。对整数，我们刚才从字的右边找到 07；对原始字节串，取右边三个字节会得到三个零。填充在哪一边取决于正在解释的类型。</p>
 <h2 id="长度从-32-变成-33-会移动谁"><a href="#%e9%95%bf%e5%ba%a6%e4%bb%8e-32-%e5%8f%98%e6%88%90-33-%e4%bc%9a%e7%a7%bb%e5%8a%a8%e8%b0%81" class="header-anchor"></a>长度从 32 变成 33 会移动谁
 </h2><p>用 Python 把选择器以后的部分拼起来。函数只覆盖上面这对参数，故意把整套 ABI 编码缩到能一眼看见的四行。这样改长度时，可以同时观察偏移和总长度。</p>
+<p><img alt="负载对齐后占用的数据字节。长度 31，32。长度 32，32。长度 33，64。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/solidity-calldata-detail-2.svg"></p>
 <div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">word</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
 </span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">n</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">32</span><span class="p">,</span> <span class="s2">&#34;big&#34;</span><span class="p">)</span>
 </span></span><span class="line"><span class="cl">
@@ -123,6 +125,7 @@
 </span></span></code></pre></div><p>长度为零时，长度字还在，后面不用专门给空数据再留一个字。31 和 32 的结果一样长，到 33 才多出一整个字。无论改成多长，第二个参数的偏移仍是 64，因为它前面只有固定宽度的头部。若入口改成两个 bytes，则两个头部都写偏移，第一段数据的长度会影响第二段尾部的起点。这时只拿一份短样例硬填两个常量，换一组参数就会读错。</p>
 <h2 id="回显正确还要核对什么"><a href="#%e5%9b%9e%e6%98%be%e6%ad%a3%e7%a1%ae%e8%bf%98%e8%a6%81%e6%a0%b8%e5%af%b9%e4%bb%80%e4%b9%88" class="header-anchor"></a>回显正确，还要核对什么
 </h2><p>调试时可以先拆出选择器，把剩下的参数区交给 ABI 库解码。再把解出的整数和 bytes 按同一签名重新编码，同原始输入逐字比较。前者检查读到了什么，后者可以查出手工编码和标准编码在哪一个字上分了岔。回显得到相同值不保证输入只有一种写法，尤其不能用它代替长度和范围检查。</p>
+<p><img alt="核对一段手工编码。拆开选择器，确定对应的函数签名。标准解码，还原整数与字节串。重新编码，逐字比较偏移、长度与填充。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/solidity-calldata-detail-3.svg"></p>
 <p>换到嵌套结构时，我会把草图上的“参数区”换成具体对象的名字。比如动态数组里又装了一组动态元素，数组开头先有元素个数，随后才是这组元素的编码；元素头部的相对偏移从后者起点数。先标出这一级的起点，再解这一层的偏移，最后才折回整笔交易的绝对字节号。开头那个 64 之所以让人困惑，正是因为把“从哪里数”漏掉了。</p>
 
 </section>
