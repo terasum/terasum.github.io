@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="从一个计数器的创建交易开始，逐步核对构造参数、运行时代码和存储槽，观察一次成功写入和一次回滚。">
+<title>以太坊智能合约从部署到状态变更的全过程</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/ethereum-contract-state/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="以太坊智能合约从部署到状态变更的全过程">
+<meta property='og:description' content="从一个计数器的创建交易开始，逐步核对构造参数、运行时代码和存储槽，观察一次成功写入和一次回滚。">
+<meta property='og:url' content='https://chenquan.me/posts/ethereum-contract-state/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='Ethereum' /><meta property='article:tag' content='EVM' /><meta property='article:published_time' content='2019-06-30T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2019-06-30T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="以太坊智能合约从部署到状态变更的全过程">
+<meta name="twitter:description" content="从一个计数器的创建交易开始，逐步核对构造参数、运行时代码和存储槽，观察一次成功写入和一次回滚。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/%E5%8C%BA%E5%9D%97%E9%93%BE/">区块链</a>
+                <time datetime="2019-06-30">2019-06-30</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">以太坊智能合约从部署到状态变更的全过程</h1>
+            <p class="reading-deck">从一个计数器的创建交易开始，逐步核对构造参数、运行时代码和存储槽，观察一次成功写入和一次回滚。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/contract-state_hu_e22d5c805bbafa7.webp"
+                    srcset="/banners/contract-state_hu_e22d5c805bbafa7.webp 540w, /banners/contract-state_hu_240cd97a8062b27a.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#地址上该留下哪段代码">地址上该留下哪段代码</a></li>
+    <li><a href="#下一笔交易怎样找到-set">下一笔交易怎样找到 set</a></li>
+    <li><a href="#收到了回执为什么还是-4">收到了回执，为什么还是 4</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#地址上该留下哪段代码">地址上该留下哪段代码</a></li>
+    <li><a href="#下一笔交易怎样找到-set">下一笔交易怎样找到 set</a></li>
+    <li><a href="#收到了回执为什么还是-4">收到了回执，为什么还是 4</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>部署完一个计数器，你想核对链上跑的是不是手里的程序。打开创建交易，复制整段 input，再用 <code>eth_getCode</code> 读取新地址上的代码。两串十六进制从开头就对不上。更奇怪的是，初始化时明明传了一个 3，链上代码里却找不到那段放在交易末尾的参数。是编译选项弄错了吗？</p>
+<p>先看计数器本身。它只占一个存储槽，构造时写入初值，之后允许把数改成 0 到 4。这里特意把范围检查放在赋值后面，方便看清一笔失败的交易留下了什么。</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-solidity" data-lang="solidity"><span class="line"><span class="cl"><span class="k">pragma solidity</span> <span class="mi">0</span><span class="p">.</span><span class="mi">5</span><span class="p">.</span><span class="mi">8</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">contract</span> <span class="nc">Counter</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">uint256</span> <span class="k">public</span> <span class="nb">value</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="kd">constructor</span><span class="p">(</span><span class="kt">uint256</span> <span class="n">initial</span><span class="p">)</span> <span class="k">public</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nb">value</span> <span class="o">=</span> <span class="n">initial</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="kd">function</span> <span class="nf">set</span><span class="p">(</span><span class="kt">uint256</span> <span class="n">next</span><span class="p">)</span> <span class="k">external</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nb">value</span> <span class="o">=</span> <span class="n">next</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="nb">require</span><span class="p">(</span><span class="n">next</span> <span class="o">&lt;=</span> <span class="mi">4</span><span class="p">,</span> <span class="s">&#34;too large&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><h2 id="地址上该留下哪段代码"><a href="#%e5%9c%b0%e5%9d%80%e4%b8%8a%e8%af%a5%e7%95%99%e4%b8%8b%e5%93%aa%e6%ae%b5%e4%bb%a3%e7%a0%81" class="header-anchor"></a>地址上该留下哪段代码
+</h2><p>部署时，钱包发出一笔没有收件地址的创建交易。Solidity 编译器给出创建字节码，钱包在后面接上构造参数。这里只传一个 <code>uint256</code>，所以最后 32 字节是左侧补零的 3。节点把这段输入当作初始化程序执行。构造函数读到 3，把它写进新合约地址的槽 0；初始化程序随后把一段字节复制到内存，用 <code>RETURN</code> 指定其中哪一段要留下来。创建成功，这些返回的字节就成了该地址的代码。</p>
+<p>这解释了为什么直接比 input 会失败。拿 Solidity 的标准 JSON 编译结果做比对，创建交易的 input 对应 <code>evm.bytecode.object</code> 加上参数，而在这个没有外部库的例子里，<code>eth_getCode</code> 应当逐字节等于同一次编译的 <code>evm.deployedBytecode.object</code>。构造时写入的 3 去哪里找？用创建回执里的 <code>contractAddress</code> 和区块号调用 <code>eth_getStorageAt</code>，槽号传 <code>0x0</code>。返回的是一个末字节为 03 的 32 字节字。即使两次部署给了不同初值，两个地址也可以有完全相同的运行时代码。</p>
+<p><img alt="部署、写入 4、尝试写入 5 后，槽 0 的值依次为 3、4、4。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/counter-slot.svg"></p>
+<h2 id="下一笔交易怎样找到-set"><a href="#%e4%b8%8b%e4%b8%80%e7%ac%94%e4%ba%a4%e6%98%93%e6%80%8e%e6%a0%b7%e6%89%be%e5%88%b0-set" class="header-anchor"></a>下一笔交易怎样找到 set
+</h2><p>把计数器从 3 改成 4，钱包这次要填上收件地址。交易输入也短了很多，开头四字节是 <code>0x60fe47b1</code>，也就是对函数签名 <code>set(uint256)</code> 做 Keccak-256 后取前四字节。紧跟着是左侧补零的 4，又占 32 字节。这里面没有创建代码。节点根据收件地址取出上次留下的程序，把这 36 字节作为本次调用的 calldata 交给它。</p>
+<p>运行时代码先按那四字节分派到 set，再取参数，执行对槽 0 的写入。条件成立，调用正常结束。若想区分“代码升级了”和“计数器变了”，可以用同一个区块号分别查代码和槽值。这笔交易所在的块里，代码还和部署时相同，槽 0 的最后一个字节已经是 04。读数还可以用 <code>eth_call</code> 调用编译器生成的 <code>value()</code>。对于这个只有一个整型变量的合约，两种读法正好互相校验。</p>
+<p>查询时值得多写一个区块号。连续发完两笔交易再用 <code>latest</code> 读两次，拿到的都是查询当时的状态。要重建刚才那张图，可以让三笔交易各进一个块，分别以各自回执里的区块号读取槽 0。节点按块提供这项查询；如果两笔交易恰好在同一块，读到的会是整个块执行完的值。</p>
+<h2 id="收到了回执为什么还是-4"><a href="#%e6%94%b6%e5%88%b0%e4%ba%86%e5%9b%9e%e6%89%a7%e4%b8%ba%e4%bb%80%e4%b9%88%e8%bf%98%e6%98%af-4" class="header-anchor"></a>收到了回执，为什么还是 4
+</h2><p>现在把参数改成 5。用足够的 Gas 发送这笔交易，执行路径照样先走到 <code>value = next</code>，随后条件失败，触发 <code>REVERT</code>。如果调试器刚好停在写槽指令之后，眼前的 5 是对的。等执行结束再读，得出来的 4 也是对的。前者是调用尚未结束时的状态，后者是这次回滚后真正保留下来的值。</p>
+<p>这时回执里的 <code>status</code> 为 0，<code>gasUsed</code> 仍然大于零，发出交易的账户也已用掉这一笔 nonce。若钱包在发送前先估算 Gas，它可能在估算时就报告错误；直到一笔交易实际进块，才会有这里说的失败回执。反过来，在 <code>eth_call</code> 里试一个能通过的 <code>set(4)</code>，模拟执行可以成功，查询结束也不会替你把值写上链。</p>
+<p>所以核对一次部署，可以分头找三样东西：创建交易末尾的 3 说明部署者传了什么，地址上的字节说明以后调用会执行什么，而槽 0 说明某个块结束时究竟存了什么。只要这三处各自对得上，最初看到的那两串字节就应该不同。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

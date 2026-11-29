@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="用两个合约追踪一次预订失败，解释子调用回滚以后，外层交易为什么仍能成功。">
+<title>EVM 调用帧如何传递失败并回滚状态</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/evm-revert/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="EVM 调用帧如何传递失败并回滚状态">
+<meta property='og:description' content="用两个合约追踪一次预订失败，解释子调用回滚以后，外层交易为什么仍能成功。">
+<meta property='og:url' content='https://chenquan.me/posts/evm-revert/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='Ethereum' /><meta property='article:tag' content='EVM' /><meta property='article:published_time' content='2019-11-30T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2019-11-30T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="EVM 调用帧如何传递失败并回滚状态">
+<meta name="twitter:description" content="用两个合约追踪一次预订失败，解释子调用回滚以后，外层交易为什么仍能成功。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/%E5%8C%BA%E5%9D%97%E9%93%BE/">区块链</a>
+                <time datetime="2019-11-30">2019-11-30</time>
+                <span>阅读时长: 4 分钟</span>
+            </div>
+            <h1 id="reading-title">EVM 调用帧如何传递失败并回滚状态</h1>
+            <p class="reading-deck">用两个合约追踪一次预订失败，解释子调用回滚以后，外层交易为什么仍能成功。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/evm-revert_hu_68f1db2fd352654e.webp"
+                    srcset="/banners/evm-revert_hu_68f1db2fd352654e.webp 540w, /banners/evm-revert_hu_bb1ee306ef42b5e3.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#b-能撤掉-a-的哪一次写入">B 能撤掉 A 的哪一次写入</a></li>
+    <li><a href="#同一条-revert为什么有两种回执">同一条 REVERT，为什么有两种回执</a></li>
+    <li><a href="#错误原因和-gas-去了哪里">错误原因和 Gas 去了哪里</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#b-能撤掉-a-的哪一次写入">B 能撤掉 A 的哪一次写入</a></li>
+    <li><a href="#同一条-revert为什么有两种回执">同一条 REVERT，为什么有两种回执</a></li>
+    <li><a href="#错误原因和-gas-去了哪里">错误原因和 Gas 去了哪里</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>一笔交易执行完，回执里明明写着成功，调试器里却有一条红色的 REVERT。假设这笔交易原本准备给订单留一个名额：合约 A 记下受理状态，再请合约 B 预留名额。客服看回执说“订好了”，管名额的人查 B 却说“没有”。这两个读数可以同时成立。要判断订单究竟发生了什么，得先弄清那条 REVERT 是谁执行的。</p>
+<p>下面用两个整数代替订单记录。A 的 a 从 0 开始，1 表示正在处理，3 表示预留失败、已经转入后续处理。B 的 b 从 0 开始。先让 B 写入 2，再主动拒绝请求。参数 strict 决定了 A 在收到拒绝后如何答复自己的调用方。</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-solidity" data-lang="solidity"><span class="line"><span class="cl"><span class="k">pragma solidity</span> <span class="mi">0</span><span class="p">.</span><span class="mi">5</span><span class="p">.</span><span class="mi">8</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">contract</span> <span class="nc">B</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">uint256</span> <span class="k">public</span> <span class="n">b</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kd">function</span> <span class="nf">reserve</span><span class="p">()</span> <span class="k">external</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="n">b</span> <span class="o">=</span> <span class="mi">2</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="nb">revert</span><span class="p">(</span><span class="s">&#34;full&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">contract</span> <span class="nc">A</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="kt">uint256</span> <span class="k">public</span> <span class="n">a</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="kd">function</span> <span class="nf">book</span><span class="p">(</span><span class="kt">address</span> <span class="n">target</span><span class="p">,</span> <span class="kt">bool</span> <span class="n">strict</span><span class="p">)</span> <span class="k">external</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="n">a</span> <span class="o">=</span> <span class="mi">1</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="p">(</span><span class="kt">bool</span> <span class="n">ok</span><span class="p">,</span> <span class="p">)</span> <span class="o">=</span> <span class="n">target</span><span class="p">.</span><span class="nb">call</span><span class="p">(</span><span class="nb">abi</span><span class="p">.</span><span class="nb">encodeWithSignature</span><span class="p">(</span><span class="s">&#34;reserve()&#34;</span><span class="p">));</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="o">!</span><span class="n">ok</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nb">require</span><span class="p">(</span><span class="o">!</span><span class="n">strict</span><span class="p">,</span> <span class="s">&#34;reserve failed&#34;</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">            <span class="n">a</span> <span class="o">=</span> <span class="mi">3</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre></div><h2 id="b-能撤掉-a-的哪一次写入"><a href="#b-%e8%83%bd%e6%92%a4%e6%8e%89-a-%e7%9a%84%e5%93%aa%e4%b8%80%e6%ac%a1%e5%86%99%e5%85%a5" class="header-anchor"></a>B 能撤掉 A 的哪一次写入
+</h2><p>让 target 指向刚部署的 B，先传 <code>strict = false</code>。A 把自己地址下的槽 0 改成 1，接着执行普通 CALL。虚拟机替 B 建立新的执行环境，B 有自己的栈和内存。即使两份代码都写槽 0，A 的槽和 B 的槽也属于两个不同的地址。用调试器看 SSTORE，最好同时记下执行深度和正在写入的合约地址，否则很容易把两次写入当成同一个变量从 1 变成了 2。</p>
+<p>B 确实执行了 <code>b = 2</code>。但它随后执行 REVERT，节点把状态退回到刚进入这次子调用时的快照。那时 A 已经写过 1，B 还没写 2。因此退回来的那一刻，a 是 1，b 是 0。如果 B 在失败前还发过事件，那条日志也会随这次调用一起撤销。日志可以在逐指令跟踪里留下执行痕迹，却不会作为成功事件出现在最终回执里。</p>
+<p>控制权回到 A，CALL 留在栈上的是 0。Solidity 把它交给变量 ok。这里使用低层 <code>.call</code>，程序员能拿到这个布尔值，继续决定下一步。把写法换成普通的高层外部调用，子调用的异常通常会向上传播，不能假定下一行赋值还会执行。</p>
+<p><img alt="A 处理 B 的失败时，最终 a 为 3；A 也回滚时，a 保持调用前的值。两种情况下 b 都保持为 0。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/revert-scope.svg"></p>
+<h2 id="同一条-revert为什么有两种回执"><a href="#%e5%90%8c%e4%b8%80%e6%9d%a1-revert%e4%b8%ba%e4%bb%80%e4%b9%88%e6%9c%89%e4%b8%a4%e7%a7%8d%e5%9b%9e%e6%89%a7" class="header-anchor"></a>同一条 REVERT，为什么有两种回执
+</h2><p>宽松处理这一路，ok 为假，<code>require(!strict)</code> 通过，A 把 a 从 1 改成 3，正常结束。顶层交易的回执于是得到 <code>status = 1</code>，最终能读到 a 为 3、b 为 0。对订单来说，这表示 A 已经记录了这次预留失败，回执本身没有承诺 B 留出了名额。</p>
+<p>为了单独看 strict 的影响，再用一份初值同为零的 A，把它设成 true。B 走过完全相同的指令，照样把自己的写入撤掉。差别出现在 A 拿回控制权以后：这次 require 失败，A 也执行 REVERT。外层的快照早于 <code>a = 1</code>，这次连 1 也留不下来。回执状态为 0，两个地址的槽都还是 0。若复用上一次已经写成 3 的 A 再试，失败后读到的就会是 3。回滚恢复的是进入时的旧值，合约没有因此重新初始化。</p>
+<p>这个边界也解释了调用顺序带来的差别。假设 A 先成功调用另一个合约登记订单号，然后才请 B 预留。只有 B 回滚时，先前登记的订单号可以随 A 一起保留；若 A 最后也回滚，那次已经返回成功的登记同样会被撤掉。判断一处写入能否留下，要看它所在的整条调用路径最后有没有撤销它的外层调用。</p>
+<h2 id="错误原因和-gas-去了哪里"><a href="#%e9%94%99%e8%af%af%e5%8e%9f%e5%9b%a0%e5%92%8c-gas-%e5%8e%bb%e4%ba%86%e5%93%aa%e9%87%8c" class="header-anchor"></a>错误原因和 Gas 去了哪里
+</h2><p>回到调试器，B 执行的是带原因的 <code>revert(&quot;full&quot;)</code>。错误数据可以返回给 A，低层调用的第二个返回值就是那段字节。示例把它略过了。严格模式里最终向外报出的原因是 A 自己写的 <code>&quot;reserve failed&quot;</code>。所以调用方即使拿到了错误数据，也得弄清是谁生成的。普通交易回执只给顶层状态，不替你保存沿途的错误字符串。</p>
+<p>B 主动 REVERT 后，已经执行的指令仍要付费，分给 B 却尚未花完的 Gas 可以回到 A，让 A 有机会把 a 改成 3。若 B 把分给自己的 Gas 用尽，CALL 同样会给出失败值，但这份预算已经耗光，也没有那段 <code>&quot;full&quot;</code> 可读。外层能否继续写槽，还要看 A 自己剩下多少 Gas。只检查 ok，可以选择统一处理失败，却分辨不出这两种原因。</p>
+<p>因此给客服查这笔订单，第一眼看回执能知道 A 是否执行成功；第二眼该看 A 实际记录的业务结果。在这个例子里，a 等于 3 已经把答案写得很清楚：订单被受理，名额没有订到。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

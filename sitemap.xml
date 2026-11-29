@@ -199,4 +199,24 @@
     <loc>https://chenquan.me/posts/pbft-commit/</loc>
     <lastmod>2018-06-30T00:00:00+00:00</lastmod>
   </url>
+    <url>
+    <loc>https://chenquan.me/tags/ethereum/</loc>
+    <lastmod>2019-11-30T00:00:00+00:00</lastmod>
+  </url>
+    <url>
+    <loc>https://chenquan.me/tags/evm/</loc>
+    <lastmod>2019-11-30T00:00:00+00:00</lastmod>
+  </url>
+    <url>
+    <loc>https://chenquan.me/posts/evm-revert/</loc>
+    <lastmod>2019-11-30T00:00:00+00:00</lastmod>
+  </url>
+    <url>
+    <loc>https://chenquan.me/posts/evm-stack-gas/</loc>
+    <lastmod>2019-08-31T00:00:00+00:00</lastmod>
+  </url>
+    <url>
+    <loc>https://chenquan.me/posts/ethereum-contract-state/</loc>
+    <lastmod>2019-06-30T00:00:00+00:00</lastmod>
+  </url>
     </urlset>
