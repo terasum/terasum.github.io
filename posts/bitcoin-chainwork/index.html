@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="两台节点分处不同分支，为什么多出三个块的一方可能输给只多出两个块的一方？从区块头的目标值算到累计工作量，再看钱包该依据哪条链计算确认数。">
+<title>比特币节点如何按累计工作量选链</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/bitcoin-chainwork/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="比特币节点如何按累计工作量选链">
+<meta property='og:description' content="两台节点分处不同分支，为什么多出三个块的一方可能输给只多出两个块的一方？从区块头的目标值算到累计工作量，再看钱包该依据哪条链计算确认数。">
+<meta property='og:url' content='https://chenquan.me/posts/bitcoin-chainwork/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='Bitcoin' /><meta property='article:published_time' content='2017-11-30T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2017-11-30T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="比特币节点如何按累计工作量选链">
+<meta name="twitter:description" content="两台节点分处不同分支，为什么多出三个块的一方可能输给只多出两个块的一方？从区块头的目标值算到累计工作量，再看钱包该依据哪条链计算确认数。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/%E5%8C%BA%E5%9D%97%E9%93%BE/">区块链</a>
+                <time datetime="2017-11-30">2017-11-30</time>
+                <span>阅读时长: 4 分钟</span>
+            </div>
+            <h1 id="reading-title">比特币节点如何按累计工作量选链</h1>
+            <p class="reading-deck">两台节点分处不同分支，为什么多出三个块的一方可能输给只多出两个块的一方？从区块头的目标值算到累计工作量，再看钱包该依据哪条链计算确认数。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/bitcoin-chainwork_hu_e5836bcc0bb88050.webp"
+                    srcset="/banners/bitcoin-chainwork_hu_e5836bcc0bb88050.webp 540w, /banners/bitcoin-chainwork_hu_6cf661168c466158.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#一个特别小的哈希值能多算一点吗">一个特别小的哈希值，能多算一点吗？</a></li>
+    <li><a href="#三个块怎么会输给两个块">三个块怎么会输给两个块？</a></li>
+    <li><a href="#看见工作量更大的区块头钱包就该换链吗">看见工作量更大的区块头，钱包就该换链吗？</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#一个特别小的哈希值能多算一点吗">一个特别小的哈希值，能多算一点吗？</a></li>
+    <li><a href="#三个块怎么会输给两个块">三个块怎么会输给两个块？</a></li>
+    <li><a href="#看见工作量更大的区块头钱包就该换链吗">看见工作量更大的区块头，钱包就该换链吗？</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>假设你在给比特币钱包做节点监控。两台节点原本跟着同一个区块往下走，断开连接一段时间后，节点 A 多了三个块，节点 B 只多了两个。现在两台机器重新连上，你准备在面板上给 B 标一句“落后一个块”。可它们说的是同一条链吗？如果分叉恰好跨过一次难度调整，最后换链的甚至可能是 A。</p>
+<p>区块高度只要沿着父块数就能得到。要判断哪一支有希望留下，还得向两台节点各要一个数。运行 <code>bitcoin-cli getblockchaininfo</code>，返回值里的 <code>chainwork</code> 是当前活动链从创世区块算到链尖的累计工作量，用十六进制表示。这个数究竟在数什么？矿工只交出了挖成功的区块头，此前试过多少次，谁也没看见。</p>
+<h2 id="一个特别小的哈希值能多算一点吗"><a href="#%e4%b8%80%e4%b8%aa%e7%89%b9%e5%88%ab%e5%b0%8f%e7%9a%84%e5%93%88%e5%b8%8c%e5%80%bc%e8%83%bd%e5%a4%9a%e7%ae%97%e4%b8%80%e7%82%b9%e5%90%97" class="header-anchor"></a>一个特别小的哈希值，能多算一点吗？
+</h2><p>把哈希结果暂时缩成一个字节，从 0 到 255，一共 256 种可能。假设出块要求是结果小于或等于 127，那么有 128 种结果合格，平均试两次就能成功。把上限降到 63，合格结果剩下 64 种，平均要试四次。即使矿工第一次就碰到了 0，这个块也只按当前上限记账。同一难度下，刚刚压线的哈希和前面碰巧多出几个零的哈希，给分支增加的工作量完全相同。</p>
+<p>比特币用 256 位哈希，区块头的 <code>nBits</code> 用四个字节紧凑地表示目标上限。拿主网创世区块的 <code>0x1d00ffff</code> 来看，高字节 <code>0x1d</code> 是指数，余下的 <code>0x00ffff</code> 是系数。解开后，目标等于 <code>0xffff &lt;&lt; (8 * (0x1d - 3))</code>。节点先得知道这个目标，才知道要怎样解释眼前的哈希值。</p>
+<p>设目标为 T，从 0 到 T 共有 T + 1 个合格值。Bitcoin Core 的 <code>GetBlockProof</code> 把平均尝试次数向下取整，给这个块记上 <code>2²⁵⁶ // (T + 1)</code> 的工作量。这里有个看源码时容易停住的地方：256 位无符号整数装不下分子 2²⁵⁶，所以实现里写的是 <code>(~T / (T + 1)) + 1</code>，其中除法取整数商。把按位取反的 <code>~T</code> 展开成 <code>2²⁵⁶ - 1 - T</code>，刚好比原来的分子少了一个完整的除数。最后加回 1，商就对上了。</p>
+<h2 id="三个块怎么会输给两个块"><a href="#%e4%b8%89%e4%b8%aa%e5%9d%97%e6%80%8e%e4%b9%88%e4%bc%9a%e8%be%93%e7%bb%99%e4%b8%a4%e4%b8%aa%e5%9d%97" class="header-anchor"></a>三个块怎么会输给两个块？
+</h2><p>沿用刚才的一字节模型，把 A 分支三个块的目标都设为 127，B 分支两个块的目标都设为 63。共同祖先之前的工作量两边都有，比较时可以先划掉。用几行 Python 就能算出分开以后各自增加了多少：</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">added_work</span><span class="p">(</span><span class="n">targets</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">256</span> <span class="o">//</span> <span class="p">(</span><span class="n">target</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">targets</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">a</span> <span class="o">=</span> <span class="p">[</span><span class="mi">127</span><span class="p">,</span> <span class="mi">127</span><span class="p">,</span> <span class="mi">127</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="n">b</span> <span class="o">=</span> <span class="p">[</span><span class="mi">63</span><span class="p">,</span> <span class="mi">63</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="k">assert</span> <span class="p">(</span><span class="n">added_work</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="n">added_work</span><span class="p">(</span><span class="n">b</span><span class="p">))</span> <span class="o">==</span> <span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
+</span></span></code></pre></div><p><img alt="扣除共同祖先后，A 分支的三个块各加 2，合计 6。B 分支的两个块各加 4，合计 8。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/chainwork-fork.svg"></p>
+<p>节点不必每次都从分叉处往回算。它在区块索引里给每个块留了一个 <code>nChainWork</code>，写入的是父块的累计值加上本块的工作量。两支都有效、区块数据也齐备时，节点直接比较两个链尖存下来的数。在例子里，即使 A 已经接好了第三个块，它也有理由切到 B 的第二个块。</p>
+<p>不过，把两组目标直接传给函数，省略了主网上很重要的一步：目标由谁来定？平常两个矿工从同一个父块出发，各挖出一个子块，两人必须用相同的目标。就算下一个高度正好碰上难度调整，只要父块相同，节点用来计算新目标的历史也相同。矿工擅自把目标改小，哪怕真挖到了满足它的哈希，节点照样会拒绝这个区块头。</p>
+<p>主网每 2,016 个块调整一次难度。如果两支在调整之前就已经分开，节点会沿各自的分支，取上一周期首尾区块的时间戳来算新目标。两边算出的目标这才可能不同。上图只画了要比较的工作量，省去了形成难度差异的那段历史。反过来，如果从共同祖先往后的每个块都沿用同一个目标，那多出一个块就确实多出一份工作量。平常数块管用，原因也在这里。</p>
+<h2 id="看见工作量更大的区块头钱包就该换链吗"><a href="#%e7%9c%8b%e8%a7%81%e5%b7%a5%e4%bd%9c%e9%87%8f%e6%9b%b4%e5%a4%a7%e7%9a%84%e5%8c%ba%e5%9d%97%e5%a4%b4%e9%92%b1%e5%8c%85%e5%b0%b1%e8%af%a5%e6%8d%a2%e9%93%be%e5%90%97" class="header-anchor"></a>看见工作量更大的区块头，钱包就该换链吗？
+</h2><p>假如 A 先收到了 B 的两个区块头，它已经可以核对目标、检查哈希，并算出 B 多出来的那 8 个单位。但光看头部，它连 B 的区块里花了哪些旧输出都不知道。倘若其中一笔交易花了一份早已用掉的输出，头部那笔工作量照样能算出来，这笔交易却过不了验证。</p>
+<p>回到钱包面板。想知道某个分支到了哪一步，可以在 A 上运行 <code>bitcoin-cli getchaintips</code>，用链尖哈希认出 B 的那一支。状态为 <code>headers-only</code> 时，区块数据还没收齐；用这个高度给收款增加一次确认就太早了。等 A 实际下载区块、验证并切换分支后，再查 <code>getblockchaininfo</code>，这时 <code>bestblockhash</code> 才会指向新的活动链尖。</p>
+<p>所以，发现两台机器差一个块，面板上最值得放在高度旁边的是链尖哈希。哈希相同，两台机器才真的站在同一个块上；哈希不同，就顺着父块看它们是前后相接，还是各走了一支。前一种情况可以报同步进度。后一种情况要分别看累计工作量和验证状态，钱包里那笔收款有几次确认，则要回到本机已经接好的那条链上数。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>
