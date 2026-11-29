@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="让 Agent 打开一张测试网页，读出标题，再关闭浏览器沙箱。客户端最后打印了“已销毁”，这次任务就可以结账了吗？如果创建成功但浏览器一直没连上，或者标题早就读到了、关闭请求却超时，这句提示都不够用。">
+<title>Sandbox session</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/agentrun-sandbox-lifecycle/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Sandbox session">
+<meta property='og:description' content="让 Agent 打开一张测试网页，读出标题，再关闭浏览器沙箱。客户端最后打印了“已销毁”，这次任务就可以结账了吗？如果创建成功但浏览器一直没连上，或者标题早就读到了、关闭请求却超时，这句提示都不够用。">
+<meta property='og:url' content='https://chenquan.me/posts/agentrun-sandbox-lifecycle/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='AgentRun' /><meta property='article:published_time' content='2026-03-14T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2026-03-14T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="Sandbox session">
+<meta name="twitter:description" content="让 Agent 打开一张测试网页，读出标题，再关闭浏览器沙箱。客户端最后打印了“已销毁”，这次任务就可以结账了吗？如果创建成功但浏览器一直没连上，或者标题早就读到了、关闭请求却超时，这句提示都不够用。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/agent/">Agent</a>
+                <time datetime="2026-03-14">2026-03-14</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">Sandbox session</h1>
+            <p class="reading-deck">让 Agent 打开一张测试网页，读出标题，再关闭浏览器沙箱。客户端最后打印了“已销毁”，这次任务就可以结账了吗？如果创建成功但浏览器一直没连上，或者标题早就读到了、关闭请求却超时，这句提示都不够用。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/agentrun-sandbox-lifecycle_hu_4bc21e2212e061c8.webp"
+                    srcset="/banners/agentrun-sandbox-lifecycle_hu_4bc21e2212e061c8.webp 540w, /banners/agentrun-sandbox-lifecycle_hu_69ce12f16a292382.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#拿到环境编号之后先做什么">拿到环境编号之后先做什么</a></li>
+    <li><a href="#结果属于会话还是属于某条命令">结果属于会话，还是属于某条命令</a></li>
+    <li><a href="#为什么本地已经没有对象仍要查远端">为什么本地已经没有对象，仍要查远端</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#拿到环境编号之后先做什么">拿到环境编号之后先做什么</a></li>
+    <li><a href="#结果属于会话还是属于某条命令">结果属于会话，还是属于某条命令</a></li>
+    <li><a href="#为什么本地已经没有对象仍要查远端">为什么本地已经没有对象，仍要查远端</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>让 Agent 打开一张测试网页，读出标题，再关闭浏览器沙箱。客户端最后打印了“已销毁”，这次任务就可以结账了吗？如果创建成功但浏览器一直没连上，或者标题早就读到了、关闭请求却超时，这句提示都不够用。</p>
+<h2 id="拿到环境编号之后先做什么"><a href="#%e6%8b%bf%e5%88%b0%e7%8e%af%e5%a2%83%e7%bc%96%e5%8f%b7%e4%b9%8b%e5%90%8e%e5%85%88%e5%81%9a%e4%bb%80%e4%b9%88" class="header-anchor"></a>拿到环境编号之后先做什么
+</h2><p>AgentRun 的浏览器示例里，管理器用 Sandbox.create 传入浏览器模板类型、模板名和空闲超时时间，随后从返回对象读 sandbox_id，并取得连接浏览器所需的端点。管理器里若已经存有沙箱对象，再调用 create 会直接返回原有信息。于是同一程序连续调用两次 create，并不能据此声称平台新建了两份隔离环境。</p>
+<p>给这次任务分配自己的任务号，比如 read-title-42，把环境编号和任务号分别留下。拿到环境编号说明创建调用返回了可引用的资源；浏览器是否真能完成工作，还可以用一个无需外部网络的探测来验证。比如在测试页面放固定标题 sandbox-42，经浏览器连接读取它，比较返回值。连接成功与标题正确仍是两步：前者说明控制通道可用，后者说明任务操作到了预期页面。</p>
+<p><img alt="一次浏览器沙箱会话的三份证据。本地对象清空只说明客户端已放手。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/agentrun-sandbox-lifecycle.svg"></p>
+<p>不要把带访问能力的完整连接 URL 写进通用日志。排查通常只需知道连接的是哪种端点、环境编号、连接时间和错误类型。若创建请求发出后客户端连响应都没收到，也不能马上断定“没有资源”。服务端可能已经创建成功。按平台提供的查询能力或业务关联记录核实，再决定是否重新创建，避免一项业务留下两份环境。</p>
+<h2 id="结果属于会话还是属于某条命令"><a href="#%e7%bb%93%e6%9e%9c%e5%b1%9e%e4%ba%8e%e4%bc%9a%e8%af%9d%e8%bf%98%e6%98%af%e5%b1%9e%e4%ba%8e%e6%9f%90%e6%9d%a1%e5%91%bd%e4%bb%a4" class="header-anchor"></a>结果属于会话，还是属于某条命令
+</h2><p>浏览器读取标题的成功条件是内容匹配。换成命令执行，成功条件便要看对应执行接口的终态、退出状态和业务输出。一个非零退出的程序完全可能通过正常的 HTTP 响应把失败传回来。反过来，输出里出现预期标记，也可能只是程序在随后的异常之前打印了一行。不要把不同接口的“成功”都塞进一个布尔字段。</p>
+<p>把保存结果和关闭环境放在两个阶段。若任务需要的截图只在临时工作区里，先导出并核实文件可读，再释放资源。如果导出失败，保留的是“任务已执行，产物未交付”；如果已经取得正确标题但关闭失败，保留的则是“结果可用，清理待确认”。后者不需要为了拿同一个标题再完整执行一次。</p>
+<h2 id="为什么本地已经没有对象仍要查远端"><a href="#%e4%b8%ba%e4%bb%80%e4%b9%88%e6%9c%ac%e5%9c%b0%e5%b7%b2%e7%bb%8f%e6%b2%a1%e6%9c%89%e5%af%b9%e8%b1%a1%e4%bb%8d%e8%a6%81%e6%9f%a5%e8%bf%9c%e7%ab%af" class="header-anchor"></a>为什么本地已经没有对象，仍要查远端
+</h2><p>浏览器示例的管理器会根据 SDK 对象提供的方法选择 delete、stop 或 destroy。清理成功路径会清空本地引用；异常处理路径也会清空这些字段。它的 is_active 只检查本地对象是否还存在。因此管理器返回不活跃，并不能独立证明远端删除成功；停止与删除是否具有同样资源语义，还得看实际调用的接口。</p>
+<p>工程上应当在关闭之前另存环境编号。关闭调用返回成功时，按平台公开状态确认已达到预期的停止或删除结果；响应不明确时记录待核对，让后续清理仍能定位原来的环境。若查询只给出权限错误或网络超时，就不能把它当作资源不存在的证据。空闲回收可以限制遗留资源的寿命，但不能代替这次关闭动作的观测。</p>
+<p>回到读标题的任务，最终那条记录可以只有一句具体的话：哪个沙箱读到了哪个标题，以及该沙箱最后一次确认的状态。这样既能向用户交付结果，也能让运维知道有没有一份尚未收尾的环境。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

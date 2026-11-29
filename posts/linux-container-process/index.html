@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="一个进程在容器里报告自己的 PID 是 1，宿主机上却能找到一条 PID 为 23140 的记录。把容器的 CPU 上限从一核调到半核后，进程的编号没变，任务却慢了。这里有两个问题容易被一句“容器隔离了资源”混在一起：先要找对同一个进程，随后才谈得上它为什么在等 CPU。">
+<title>Container process</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/linux-container-process/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Container process">
+<meta property='og:description' content="一个进程在容器里报告自己的 PID 是 1，宿主机上却能找到一条 PID 为 23140 的记录。把容器的 CPU 上限从一核调到半核后，进程的编号没变，任务却慢了。这里有两个问题容易被一句“容器隔离了资源”混在一起：先要找对同一个进程，随后才谈得上它为什么在等 CPU。">
+<meta property='og:url' content='https://chenquan.me/posts/linux-container-process/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='容器' /><meta property='article:published_time' content='2021-07-17T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2021-07-17T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="Container process">
+<meta name="twitter:description" content="一个进程在容器里报告自己的 PID 是 1，宿主机上却能找到一条 PID 为 23140 的记录。把容器的 CPU 上限从一核调到半核后，进程的编号没变，任务却慢了。这里有两个问题容易被一句“容器隔离了资源”混在一起：先要找对同一个进程，随后才谈得上它为什么在等 CPU。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/%E4%BA%91%E5%8E%9F%E7%94%9F/">云原生</a>
+                <time datetime="2021-07-17">2021-07-17</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">Container process</h1>
+            <p class="reading-deck">一个进程在容器里报告自己的 PID 是 1，宿主机上却能找到一条 PID 为 23140 的记录。把容器的 CPU 上限从一核调到半核后，进程的编号没变，任务却慢了。这里有两个问题容易被一句“容器隔离了资源”混在一起：先要找对同一个进程，随后才谈得上它为什么在等 CPU。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/linux-container-process_hu_639a81324dc6c65e.webp"
+                    srcset="/banners/linux-container-process_hu_639a81324dc6c65e.webp 540w, /banners/linux-container-process_hu_4242e8ba6842edff.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#同一个-pid-要在哪一侧查">同一个 PID 要在哪一侧查</a></li>
+    <li><a href="#半核配额如何让线程停下来">半核配额如何让线程停下来</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#同一个-pid-要在哪一侧查">同一个 PID 要在哪一侧查</a></li>
+    <li><a href="#半核配额如何让线程停下来">半核配额如何让线程停下来</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>一个进程在容器里报告自己的 PID 是 1，宿主机上却能找到一条 PID 为 23140 的记录。把容器的 CPU 上限从一核调到半核后，进程的编号没变，任务却慢了。这里有两个问题容易被一句“容器隔离了资源”混在一起：先要找对同一个进程，随后才谈得上它为什么在等 CPU。</p>
+<h2 id="同一个-pid-要在哪一侧查"><a href="#%e5%90%8c%e4%b8%80%e4%b8%aa-pid-%e8%a6%81%e5%9c%a8%e5%93%aa%e4%b8%80%e4%be%a7%e6%9f%a5" class="header-anchor"></a>同一个 PID 要在哪一侧查
+</h2><p>以 Linux 上的 Docker 为例，运行 <code>docker inspect --format '{{.State.Pid}}' 容器名</code>，得到运行时从宿主机看到的容器初始进程编号。假定这次是 23140。读宿主机的 /proc/23140/status，内核支持时会列出 NSpid；在宿主机挂载的 procfs 上，可以从外向内看到它在嵌套 PID 命名空间中的编号。当容器入口进程自己就是内部的 1，两侧看到的是同一个内核任务。</p>
+<p>换一个条件，容器入口用的是 init 程序，它再启动工作进程，或者入口脚本没有用 exec 替换自己。这时 inspect 找到的是入口，真正消耗 CPU 的可能是它的子进程。应根据进程树、命令行和采样时刻再对应一次。仅凭内部 PID 为 1 就给它算上业务耗时，会把一个主要负责等待和回收子进程的程序当成工作线程。</p>
+<p><img alt="同一工作进程有两套编号和一份配额。cpu.max 决定每个周期可用的 CPU 时间。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/linux-container-process.svg"></p>
+<p>再读 /proc/23140/ns 下的符号链接。比较两个进程的 pid、mnt 和 net 指向的命名空间标识，就能分别判断它们是否共享这几种视图。两个进程能通过 localhost 互访，可以是因为共享网络命名空间，文件系统和 PID 视图并不因此也共享。反过来，容器看到的进程数量很少，不说明宿主机其余任务不会争抢 CPU。</p>
+<h2 id="半核配额如何让线程停下来"><a href="#%e5%8d%8a%e6%a0%b8%e9%85%8d%e9%a2%9d%e5%a6%82%e4%bd%95%e8%ae%a9%e7%ba%bf%e7%a8%8b%e5%81%9c%e4%b8%8b%e6%9d%a5" class="header-anchor"></a>半核配额如何让线程停下来
+</h2><p>假定使用 cgroup v2，容器使用公平调度类。先从宿主机查看这个工作进程的 /proc/PID/cgroup，再结合当前 cgroup2 挂载点找到对应目录。读 <code>cpu.max</code>，如果是 <code>50000 100000</code>，单位是微秒。这表示这个组每 100 毫秒周期最多使用 50 毫秒 CPU 时间；它并没有绑定到半个特定的物理核心。</p>
+<p>在两颗可运行的核心上各跑一个繁忙线程，两个线程同时各跑约 25 毫秒，就已经共同用掉约 50 毫秒预算。即使宿主机别处尚有空闲 CPU，这个组仍可能要等下个周期。只看每秒平均 CPU 使用量，会看到平顺的半核占用。对某个刚好赶在预算用光时到来的请求，它感受到的却是一段连续的等待。</p>
+<p>对照实验可以保持镜像、输入、并发线程数不变，只调整配额。对同一工作负载前后各读一遍 <code>cpu.stat</code>，关注 nr_periods、nr_throttled 和 throttled_usec 的差值。nr_throttled 增长说明确实发生过节流；别直接把累计节流时间当成某个请求的延迟，两者统计的对象不同。若配额调高后节流消失，耗时仍不变，瓶颈还可能在磁盘或者下游服务。</p>
+<p>回到那个运行变慢的进程，定位的先后很重要。先通过 PID 视图找到真正处理请求的线程和容器，再沿它的 cgroup 读取配额与节流计数，还要留意父组也可能受限。命名空间告诉你去哪里找它，资源控制器才解释了它什么时候被迫让出 CPU。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

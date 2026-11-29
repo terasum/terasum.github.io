@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="用户问：“铅笔和笔记本各还有多少？”模型给了两个工具调用，随后什么也没发生。给模型绑定一个库存工具，很容易让人以为它已经能查仓库。其实此刻宿主拿到的只是一份计划，数据库连一次请求都还没收到。">
+<title>Agent loop</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/langchain-agent-loop/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Agent loop">
+<meta property='og:description' content="用户问：“铅笔和笔记本各还有多少？”模型给了两个工具调用，随后什么也没发生。给模型绑定一个库存工具，很容易让人以为它已经能查仓库。其实此刻宿主拿到的只是一份计划，数据库连一次请求都还没收到。">
+<meta property='og:url' content='https://chenquan.me/posts/langchain-agent-loop/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='LangChain' /><meta property='article:published_time' content='2025-06-21T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2025-06-21T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="Agent loop">
+<meta name="twitter:description" content="用户问：“铅笔和笔记本各还有多少？”模型给了两个工具调用，随后什么也没发生。给模型绑定一个库存工具，很容易让人以为它已经能查仓库。其实此刻宿主拿到的只是一份计划，数据库连一次请求都还没收到。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/agent/">Agent</a>
+                <time datetime="2025-06-21">2025-06-21</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">Agent loop</h1>
+            <p class="reading-deck">用户问：“铅笔和笔记本各还有多少？”模型给了两个工具调用，随后什么也没发生。给模型绑定一个库存工具，很容易让人以为它已经能查仓库。其实此刻宿主拿到的只是一份计划，数据库连一次请求都还没收到。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/langchain-agent-loop_hu_6703dc232b00258a.webp"
+                    srcset="/banners/langchain-agent-loop_hu_6703dc232b00258a.webp 540w, /banners/langchain-agent-loop_hu_b07296294973e7b8.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#模型交出来的是什么">模型交出来的是什么</a></li>
+    <li><a href="#第二个查询先回来怎么办">第二个查询先回来怎么办</a></li>
+    <li><a href="#循环在哪里停下来">循环在哪里停下来</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#模型交出来的是什么">模型交出来的是什么</a></li>
+    <li><a href="#第二个查询先回来怎么办">第二个查询先回来怎么办</a></li>
+    <li><a href="#循环在哪里停下来">循环在哪里停下来</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>用户问：“铅笔和笔记本各还有多少？”模型给了两个工具调用，随后什么也没发生。给模型绑定一个库存工具，很容易让人以为它已经能查仓库。其实此刻宿主拿到的只是一份计划，数据库连一次请求都还没收到。</p>
+<h2 id="模型交出来的是什么"><a href="#%e6%a8%a1%e5%9e%8b%e4%ba%a4%e5%87%ba%e6%9d%a5%e7%9a%84%e6%98%af%e4%bb%80%e4%b9%88" class="header-anchor"></a>模型交出来的是什么
+</h2><p>在支持工具调用的 LangChain 聊天模型上，bind_tools 让工具名称、描述和参数结构进入模型可见的接口。调用绑定后的模型，得到的 AIMessage 可以带有 tool_calls。假设第一项名叫 stock，参数 sku 为 PENCIL，调用 ID 为 call_A；第二项使用同一个工具，sku 为 BOOK，ID 为 call_B。这两个 ID 属于本轮的两次调用，与 SKU 或业务订单号各有用途。</p>
+<p>宿主要先把这条 AIMessage 放回消息历史，再按已允许的工具表解析名称，核对参数类型、访问范围和执行预算，然后执行。返回给模型的是 ToolMessage，tool_call_id 必须对应原调用。只把“12”追加成一句普通聊天文本，很难让模型确定它回答的是哪项；如果服务商要求每个调用都有相应结果，下一次请求还可能直接被拒绝。</p>
+<p><img alt="两次库存查询可以有不同结局。回答能确认的数量，并说明未知项。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/langchain-agent-loop.svg"></p>
+<h2 id="第二个查询先回来怎么办"><a href="#%e7%ac%ac%e4%ba%8c%e4%b8%aa%e6%9f%a5%e8%af%a2%e5%85%88%e5%9b%9e%e6%9d%a5%e6%80%8e%e4%b9%88%e5%8a%9e" class="header-anchor"></a>第二个查询先回来怎么办
+</h2><p>查询库存是只读操作，彼此独立，可以并行执行。但完成顺序与发出顺序没有关系。假设 BOOK 先返回超时，PENCIL 稍后得到 12。把结果列表按完成顺序和参数列表照位置配对，就会告诉用户笔记本有 12 本。下面仅保留关联动作，用两条倒序到达的记录检查宿主如何还原本轮结果：</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="n">requested</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">&#34;call_A&#34;</span><span class="p">,</span> <span class="s2">&#34;PENCIL&#34;</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;call_B&#34;</span><span class="p">,</span> <span class="s2">&#34;BOOK&#34;</span><span class="p">)]</span>
+</span></span><span class="line"><span class="cl"><span class="n">finished</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">&#34;call_B&#34;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&#34;error&#34;</span><span class="p">:</span> <span class="s2">&#34;timeout&#34;</span><span class="p">}),</span> <span class="p">(</span><span class="s2">&#34;call_A&#34;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&#34;quantity&#34;</span><span class="p">:</span> <span class="mi">12</span><span class="p">})]</span>
+</span></span><span class="line"><span class="cl"><span class="n">answers</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">finished</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">answers</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">finished</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="k">assert</span> <span class="nb">set</span><span class="p">(</span><span class="n">answers</span><span class="p">)</span> <span class="o">==</span> <span class="p">{</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">sku</span> <span class="ow">in</span> <span class="n">requested</span><span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">assert</span> <span class="p">[(</span><span class="n">sku</span><span class="p">,</span> <span class="n">answers</span><span class="p">[</span><span class="n">key</span><span class="p">])</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">sku</span> <span class="ow">in</span> <span class="n">requested</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">    <span class="p">(</span><span class="s2">&#34;PENCIL&#34;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&#34;quantity&#34;</span><span class="p">:</span> <span class="mi">12</span><span class="p">}),</span> <span class="p">(</span><span class="s2">&#34;BOOK&#34;</span><span class="p">,</span> <span class="p">{</span><span class="s2">&#34;error&#34;</span><span class="p">:</span> <span class="s2">&#34;timeout&#34;</span><span class="p">})</span>
+</span></span><span class="line"><span class="cl"><span class="p">]</span>
+</span></span></code></pre></div><p>错误也要归到具体调用上。库存为零是成功查询得到的业务值，超时只代表这一轮没有拿到数。宿主若为了让 JSON 好看而把所有异常都变成 0，模型再怎么遵守提示也答不对。工具结果里把“成功且数量为 0”和“未取得结果”分别表达，下一轮才有机会决定是否重查笔记本。</p>
+<h2 id="循环在哪里停下来"><a href="#%e5%be%aa%e7%8e%af%e5%9c%a8%e5%93%aa%e9%87%8c%e5%81%9c%e4%b8%8b%e6%9d%a5" class="header-anchor"></a>循环在哪里停下来
+</h2><p>把两条 ToolMessage 附回历史，再调用模型。如果新的 AIMessage 已给出自然语言答复并且没有提出工具调用，就把答复交给用户。若它只打算重试失败的 BOOK，可以在剩余时间内执行下一轮；没理由把成功的铅笔查询也自动重跑。反过来，如果两项之间需要同一时点的库存快照，两次独立查询本身就不满足业务要求，应当让工具提供批量一致读取，而不能靠模型整理措辞来补。</p>
+<p>这段循环有两个独立预算。模型轮数限制允许它思考几次，工具调用数限制实际向数据库发多少次请求。一轮可以提出多个调用，只有前一种上限仍可能让一次回答打出几十个查询。再配上整次请求的截止时间，避免一次慢查询把所有重试预算都拖过去。到达上限时，宿主仍有能力给用户交代已查到的 12 和未确认的 BOOK。</p>
+<p>如果有一天这套接口从“查库存”扩展到“扣库存”，还要重新审视哪些动作允许自动重试。模型生成的 call ID 可以把响应送回原请求，不能承担跨请求扣减去重。真正掌握循环的是宿主，因此什么可以调用、结果送给谁、什么情况下结束，都应该能从宿主保存的执行记录中回答。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

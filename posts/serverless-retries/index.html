@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="库存原来有 10 件。订单 42 买走一件，函数成功把数据库里的数字改成 9，队列稍后又投递了同一张单。第二个函数看到的库存充足，照样能把它改成 8。两次 SQL 都很成功，订单却只该扣一次。要修这个问题，得先找出数据库提交和消息确认中间的那一小段空隙。">
+<title>Event retries</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/serverless-retries/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Event retries">
+<meta property='og:description' content="库存原来有 10 件。订单 42 买走一件，函数成功把数据库里的数字改成 9，队列稍后又投递了同一张单。第二个函数看到的库存充足，照样能把它改成 8。两次 SQL 都很成功，订单却只该扣一次。要修这个问题，得先找出数据库提交和消息确认中间的那一小段空隙。">
+<meta property='og:url' content='https://chenquan.me/posts/serverless-retries/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='Serverless' /><meta property='article:published_time' content='2024-11-16T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2024-11-16T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="Event retries">
+<meta name="twitter:description" content="库存原来有 10 件。订单 42 买走一件，函数成功把数据库里的数字改成 9，队列稍后又投递了同一张单。第二个函数看到的库存充足，照样能把它改成 8。两次 SQL 都很成功，订单却只该扣一次。要修这个问题，得先找出数据库提交和消息确认中间的那一小段空隙。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/%E4%BA%91%E5%8E%9F%E7%94%9F/">云原生</a>
+                <time datetime="2024-11-16">2024-11-16</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">Event retries</h1>
+            <p class="reading-deck">库存原来有 10 件。订单 42 买走一件，函数成功把数据库里的数字改成 9，队列稍后又投递了同一张单。第二个函数看到的库存充足，照样能把它改成 8。两次 SQL 都很成功，订单却只该扣一次。要修这个问题，得先找出数据库提交和消息确认中间的那一小段空隙。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/serverless-retries_hu_e0dd078e7d448f94.webp"
+                    srcset="/banners/serverless-retries_hu_e0dd078e7d448f94.webp 540w, /banners/serverless-retries_hu_743208c1e8c25c7d.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#队列没看见数据库提交">队列没看见数据库提交</a></li>
+    <li><a href="#先记已处理还是先扣库存">先记已处理，还是先扣库存</a></li>
+    <li><a href="#把故障放在最不方便的地方">把故障放在最不方便的地方</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#队列没看见数据库提交">队列没看见数据库提交</a></li>
+    <li><a href="#先记已处理还是先扣库存">先记已处理，还是先扣库存</a></li>
+    <li><a href="#把故障放在最不方便的地方">把故障放在最不方便的地方</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>库存原来有 10 件。订单 42 买走一件，函数成功把数据库里的数字改成 9，队列稍后又投递了同一张单。第二个函数看到的库存充足，照样能把它改成 8。两次 SQL 都很成功，订单却只该扣一次。要修这个问题，得先找出数据库提交和消息确认中间的那一小段空隙。</p>
+<h2 id="队列没看见数据库提交"><a href="#%e9%98%9f%e5%88%97%e6%b2%a1%e7%9c%8b%e8%a7%81%e6%95%b0%e6%8d%ae%e5%ba%93%e6%8f%90%e4%ba%a4" class="header-anchor"></a>队列没看见数据库提交
+</h2><p>以 Lambda 消费 SQS 为例，消息被取出后会在一段时间内对其他消费者不可见。处理成功后，事件源映射可以删除这批已处理的消息。若函数写完数据库后超时，队列无法从数据库知道库存已经扣过。可见性超时结束，消息可能再次交付。标准队列本身也提供至少一次投递语义，应用应当准备处理重复。</p>
+<p>把可见性时间设长能减少处理尚未结束时又被领取的机会，却不能消除提交之后那道空隙。客户给同一订单重新发了一个事件时，消息 ID 甚至会变。一笔扣库存操作的身份应来自业务，比如“订单 42 的第 1 行扣减”，不能直接把本次函数调用 ID 当作唯一键。相反，同一订单有两行商品，也不能只按订单号去重，否则第二行会被误吞。</p>
+<p><img alt="订单 42 的库存只应扣一次。返回原结果，库存仍为 9。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/serverless-retries.svg"></p>
+<h2 id="先记已处理还是先扣库存"><a href="#%e5%85%88%e8%ae%b0%e5%b7%b2%e5%a4%84%e7%90%86%e8%bf%98%e6%98%af%e5%85%88%e6%89%a3%e5%ba%93%e5%ad%98" class="header-anchor"></a>先记已处理，还是先扣库存
+</h2><p>假设加了一张 handled 表。若先独立提交一条“已处理”，再扣库存，中途停止，重试会跳过一笔从未发生的扣减。若先独立提交扣减，再写 handled，中断后重试又会重复扣。交换两个语句的顺序解决不了问题，两件事需要共享一个能提交或回滚的边界。</p>
+<p>若库存和处理记录都在同一个关系数据库，可以在同一事务里插入具有唯一约束的业务键，成功取得这个键的事务才能扣库存，并把处理结果记回。库存不足也有业务语义，应明确它是本次的最终拒绝，还是可重试错误。若决定回滚重试，则库存与处理记录一起回滚；若决定返回最终拒绝，则保存与这个键对应的拒绝结果。不能一边告诉上游成功，一边留下能被重复扣减的半成品。</p>
+<p>两个消费者同时到达时，仅在事务前 SELECT 一下没有记录还不够，两者都可能看到空结果。数据库的唯一约束才是可以裁决并发的地方。插入失败后要按所用数据库的事务语义处理冲突，再读取已有结果。若重投的业务键相同，商品或数量却不同，应显式报告冲突，否则一个键会被拿去代表两次完全不同的意图。</p>
+<h2 id="把故障放在最不方便的地方"><a href="#%e6%8a%8a%e6%95%85%e9%9a%9c%e6%94%be%e5%9c%a8%e6%9c%80%e4%b8%8d%e6%96%b9%e4%be%bf%e7%9a%84%e5%9c%b0%e6%96%b9" class="header-anchor"></a>把故障放在最不方便的地方
+</h2><p>验收时，可以在测试库让第一轮扣减提交后主动结束处理，故意不确认，然后重投同一个业务动作。预期是数据库只有一条处理记录，库存为 9，两次最终读到相同结果。再用同一订单的另一行发一次，确保合法的新操作确实能继续。与其只看两次函数都返回 200，这两个反向对照更能说明唯一键是否选对。</p>
+<p>若写入的目标是第三方系统，数据库事务包不住那次网络调用。此时可以把待发动作和本地更新放入同一个事务，随后由发送者重试投递；接收方仍需支持同一业务键的幂等处理或结果查询。对于不提供这种能力的接口，响应丢失后就会留下“可能已经成功”的状态，需要对账。回到订单 42，可靠的结论是能指出哪一笔业务扣减已经发生，而非期待函数永远只被调用一次。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

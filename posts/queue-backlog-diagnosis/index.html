@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="队列曲线向右上方走，最老的订单已经等了两分钟。现在加几个消费者，能不能把订单救回来？如果消费者忙着算价格，多几台机器可能有用；如果它们都在等同一个数据库连接池，加机器也可能只是把排队地点搬走了。">
+<title>Queue backlog</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/queue-backlog-diagnosis/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Queue backlog">
+<meta property='og:description' content="队列曲线向右上方走，最老的订单已经等了两分钟。现在加几个消费者，能不能把订单救回来？如果消费者忙着算价格，多几台机器可能有用；如果它们都在等同一个数据库连接池，加机器也可能只是把排队地点搬走了。">
+<meta property='og:url' content='https://chenquan.me/posts/queue-backlog-diagnosis/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='可观测性' /><meta property='article:published_time' content='2022-07-16T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2022-07-16T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="Queue backlog">
+<meta name="twitter:description" content="队列曲线向右上方走，最老的订单已经等了两分钟。现在加几个消费者，能不能把订单救回来？如果消费者忙着算价格，多几台机器可能有用；如果它们都在等同一个数据库连接池，加机器也可能只是把排队地点搬走了。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/%E4%BA%91%E5%8E%9F%E7%94%9F/">云原生</a>
+                <time datetime="2022-07-16">2022-07-16</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">Queue backlog</h1>
+            <p class="reading-deck">队列曲线向右上方走，最老的订单已经等了两分钟。现在加几个消费者，能不能把订单救回来？如果消费者忙着算价格，多几台机器可能有用；如果它们都在等同一个数据库连接池，加机器也可能只是把排队地点搬走了。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/queue-backlog-diagnosis_hu_5c6f6a2c023d2af6.webp"
+                    srcset="/banners/queue-backlog-diagnosis_hu_5c6f6a2c023d2af6.webp 540w, /banners/queue-backlog-diagnosis_hu_ac10afb907dec8a4.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#看清长度是在哪个动作上减一">看清长度是在哪个动作上减一</a></li>
+    <li><a href="#工作者的时间花在哪里">工作者的时间花在哪里</a></li>
+    <li><a href="#什么时候才算消化完这次突发">什么时候才算消化完这次突发</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#看清长度是在哪个动作上减一">看清长度是在哪个动作上减一</a></li>
+    <li><a href="#工作者的时间花在哪里">工作者的时间花在哪里</a></li>
+    <li><a href="#什么时候才算消化完这次突发">什么时候才算消化完这次突发</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>队列曲线向右上方走，最老的订单已经等了两分钟。现在加几个消费者，能不能把订单救回来？如果消费者忙着算价格，多几台机器可能有用；如果它们都在等同一个数据库连接池，加机器也可能只是把排队地点搬走了。</p>
+<h2 id="看清长度是在哪个动作上减一"><a href="#%e7%9c%8b%e6%b8%85%e9%95%bf%e5%ba%a6%e6%98%af%e5%9c%a8%e5%93%aa%e4%b8%aa%e5%8a%a8%e4%bd%9c%e4%b8%8a%e5%87%8f%e4%b8%80" class="header-anchor"></a>看清长度是在哪个动作上减一
+</h2><p>假设每秒接收 120 个新任务，成功完成 100 个，连续一分钟。忽略取消和丢弃，系统中尚未完成的任务会净增 1,200 个。这是从接收一直算到业务完成的账。但消息中间件面板上的 ready 往往在任务被取走时就减一，处理中的消息则归到另一栏。预取量突然变大，ready 可能骤降，此时一笔业务也还没完成。把这种台阶当成扩容奏效，很容易过早结束排查。</p>
+<p>取一分钟窗口，分别记接收、交付、确认和业务成功的增量。出现重试时，还要分清是一个新任务还是旧任务的下一次尝试。比如同一订单投递三次才成功，三个消费回调并不等于处理了三张订单。指标只分有限的业务类别；具体订单标识放到日志或抽样链路里，避免为每个订单产生一条独立的指标时间序列。</p>
+<p><img alt="一分钟多出的 1,200 条任务。就绪队列和处理中任务要一起核对。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/queue-backlog-diagnosis.svg"></p>
+<h2 id="工作者的时间花在哪里"><a href="#%e5%b7%a5%e4%bd%9c%e8%80%85%e7%9a%84%e6%97%b6%e9%97%b4%e8%8a%b1%e5%9c%a8%e5%93%aa%e9%87%8c" class="header-anchor"></a>工作者的时间花在哪里
+</h2><p>在例子里，假设有十个工作者，每人一次处理一条，平均每条 100 毫秒。不算额外等待，十人满负荷正好每秒完成约 100 条。若任务执行时间没有明显变化，工作者持续繁忙，新增输入却从每秒 80 升到 120，容量不足是一个能用数据解释的原因。但如果十个工作者里有五个经常空闲，另五个只接某一个分区，继续平均分摊计算就会掩盖分区倾斜。</p>
+<p>换一种观察：到达速率没有增加，单条耗时从 80 毫秒涨到 100 毫秒。把任务日志切成排队、拿连接、下游请求、业务提交几个时间点。若增加的 20 毫秒集中在拿连接，消费者增多会发起更多连接竞争。若增加的是持续占用 CPU 的计算，观察核使用、运行队列和节流计数才更对路。两种情形下，面板都可能显示每秒只完成 100 条。</p>
+<p>还有一种积压只卡住少数老任务。较新的短任务不断完成，吞吐看起来很高，最老一条的年龄却一直增长。拿一条最老任务的 ID 顺着日志找，可能发现它反复退回同一分区，也可能在等一个始终无法完成的外部调用。平均处理时间常常看不见这条长尾。</p>
+<h2 id="什么时候才算消化完这次突发"><a href="#%e4%bb%80%e4%b9%88%e6%97%b6%e5%80%99%e6%89%8d%e7%ae%97%e6%b6%88%e5%8c%96%e5%ae%8c%e8%bf%99%e6%ac%a1%e7%aa%81%e5%8f%91" class="header-anchor"></a>什么时候才算消化完这次突发
+</h2><p>设积压已经增加 1,200 条，然后把新增输入降到每秒 80，而业务仍每秒完成 100。用来还这笔旧账的能力只剩每秒 20 条，理想情况下也要一分钟才能清掉。不能拿 1,200 除以 100 得到 12 秒，除非这段时间完全停止接收新任务。</p>
+<p>给值班人员一个能验证的预期更有用：恢复到每秒 80 条后，未完成总数应以每秒约 20 条下降，最老任务年龄也应随后回落。如果就绪队列先降，处理中数量却同幅上升，继续等业务完成曲线；如果积压下降但最老任务不动，换成逐条追踪那批旧订单。这样回答“要不要加消费者”时，手里既有缺口的大小，也知道要补的是算力、分区并行度，还是下游容量。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

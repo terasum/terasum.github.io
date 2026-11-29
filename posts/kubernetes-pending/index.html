@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="两台节点的 CPU 利用率都不到一半，新 Pod 却一直 Pending。监控看着还有一大截空闲，调度事件偏偏写着 Insufficient cpu。先不要急着加节点，打开这个 Pod 的 YAML 看一眼 spec.nodeName。这个字段有没有值，会把排查引向两条相差很远的路。">
+<title>Pod scheduling</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/kubernetes-pending/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Pod scheduling">
+<meta property='og:description' content="两台节点的 CPU 利用率都不到一半，新 Pod 却一直 Pending。监控看着还有一大截空闲，调度事件偏偏写着 Insufficient cpu。先不要急着加节点，打开这个 Pod 的 YAML 看一眼 spec.nodeName。这个字段有没有值，会把排查引向两条相差很远的路。">
+<meta property='og:url' content='https://chenquan.me/posts/kubernetes-pending/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='Kubernetes' /><meta property='article:published_time' content='2023-08-26T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2023-08-26T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="Pod scheduling">
+<meta name="twitter:description" content="两台节点的 CPU 利用率都不到一半，新 Pod 却一直 Pending。监控看着还有一大截空闲，调度事件偏偏写着 Insufficient cpu。先不要急着加节点，打开这个 Pod 的 YAML 看一眼 spec.nodeName。这个字段有没有值，会把排查引向两条相差很远的路。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/%E4%BA%91%E5%8E%9F%E7%94%9F/">云原生</a>
+                <time datetime="2023-08-26">2023-08-26</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">Pod scheduling</h1>
+            <p class="reading-deck">两台节点的 CPU 利用率都不到一半，新 Pod 却一直 Pending。监控看着还有一大截空闲，调度事件偏偏写着 Insufficient cpu。先不要急着加节点，打开这个 Pod 的 YAML 看一眼 spec.nodeName。这个字段有没有值，会把排查引向两条相差很远的路。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/kubernetes-pending_hu_77a840355ea59bfc.webp"
+                    srcset="/banners/kubernetes-pending_hu_77a840355ea59bfc.webp 540w, /banners/kubernetes-pending_hu_242a028c343f041b.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#已经选好机器了吗">已经选好机器了吗</a></li>
+    <li><a href="#空闲的-cpu-为何放不下-pod">空闲的 CPU 为何放不下 Pod</a></li>
+    <li><a href="#调小-requests-之前先看业务要什么">调小 requests 之前先看业务要什么</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#已经选好机器了吗">已经选好机器了吗</a></li>
+    <li><a href="#空闲的-cpu-为何放不下-pod">空闲的 CPU 为何放不下 Pod</a></li>
+    <li><a href="#调小-requests-之前先看业务要什么">调小 requests 之前先看业务要什么</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>两台节点的 CPU 利用率都不到一半，新 Pod 却一直 Pending。监控看着还有一大截空闲，调度事件偏偏写着 Insufficient cpu。先不要急着加节点，打开这个 Pod 的 YAML 看一眼 spec.nodeName。这个字段有没有值，会把排查引向两条相差很远的路。</p>
+<h2 id="已经选好机器了吗"><a href="#%e5%b7%b2%e7%bb%8f%e9%80%89%e5%a5%bd%e6%9c%ba%e5%99%a8%e4%ba%86%e5%90%97" class="header-anchor"></a>已经选好机器了吗
+</h2><p>Pending 是 Pod 的一个阶段。即使调度成功、已经绑定到一台机器，只要容器环境尚未准备好，它仍可能停在这个阶段。例如镜像拉取失败，屏幕上一边显示 Pod 还没跑起来，一边已经可以找到 kubelet 发出的拉取事件。继续翻调度器日志解决不了镜像凭据问题。</p>
+<p>节点名为空时，看 PodScheduled 条件、reason 和最近的 FailedScheduling 事件。若该 Pod 使用自定义 schedulerName，也要确认相应调度器在运行。事件会折叠重复记录，还会过期。排查一个反复被 Deployment 替换的 Pod，先记下 UID 和创建时间，避免把上一个同名工作负载的警告贴到新对象上。</p>
+<h2 id="空闲的-cpu-为何放不下-pod"><a href="#%e7%a9%ba%e9%97%b2%e7%9a%84-cpu-%e4%b8%ba%e4%bd%95%e6%94%be%e4%b8%8d%e4%b8%8b-pod" class="header-anchor"></a>空闲的 CPU 为何放不下 Pod
+</h2><p>假设事件中涉及两台候选节点。扣除已有 Pod 的 CPU requests 后，A 剩 500m，B 剩 800m；新 Pod 只有一个容器，声明 1000m。m 表示千分之一核，1000m 就是一核。调度器按每个节点的 allocatable 和已承诺的请求做判断。A、B 合起来剩 1300m，可一个 Pod 要放在一台节点上，两个余额不能拼到一起。</p>
+<p><img alt="一份 1000m 的请求能放在哪台机器。B 通过 CPU 条件，仍要检查其他约束。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/kubernetes-pending.svg"></p>
+<p>这一刻节点实际只用了多少 CPU，是另一张表。以请求做资源匹配，允许一个流量暂时很低的服务保留它事先申请的份额。核对时用 <code>kubectl describe node</code> 查分配情况，再回到最终保存的 Pod 规格。准入阶段可能补了默认 requests，看到工作负载模板里没写，不代表调度器收到的对象也没写。多容器时还要按各容器及初始化容器的资源规则计算，并计入适用的 Pod overhead。</p>
+<p>把这个例子的请求降到 600m，B 现在通过 CPU 过滤。若它有 Pod 无法容忍的 NoSchedule 污点，或者 Pod 的 required 节点亲和性要求 A 才具备的标签，B 仍然不合格。容忍污点只是允许调度到那里，不会替它创造 CPU。事件里“资源不足”和“亲和性不匹配”可能分别来自不同节点；把节点和失败理由逐一对应，比简单相加提示中的数量可靠。</p>
+<h2 id="调小-requests-之前先看业务要什么"><a href="#%e8%b0%83%e5%b0%8f-requests-%e4%b9%8b%e5%89%8d%e5%85%88%e7%9c%8b%e4%b8%9a%e5%8a%a1%e8%a6%81%e4%bb%80%e4%b9%88" class="header-anchor"></a>调小 requests 之前先看业务要什么
+</h2><p>用 600m 做对照适合定位过滤条件，却不能据此认定线上配置应该改小。若业务高峰确实需要一核，低报请求会让更多 Pod 挤进同一节点，调度虽然成功，延迟问题会在高峰时还回来。此时更实际的做法可能是给符合标签和容量约束的节点组加机器，或者调整已经过时的放置要求。</p>
+<p>回到屏幕：nodeName 空、事件指向资源过滤，先按单节点算；nodeName 已有、事件指向镜像拉取，就到那台机器的 kubelet 和镜像仓库找。只有先回答“这份工作交到谁手里了”，CPU 图上那片空白才有诊断意义。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

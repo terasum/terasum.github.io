@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="在结算服务里搜到一条请求，它在“已投递发票任务”这里结束。半小时后，消费者日志说发票生成失败，两边都带着类似的时间戳，却没有共同的 trace ID。把一个线程池换成消息队列之后，为什么原先自动连起来的两段调用忽然断了？">
+<title>Async traces</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/async-trace-context/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Async traces">
+<meta property='og:description' content="在结算服务里搜到一条请求，它在“已投递发票任务”这里结束。半小时后，消费者日志说发票生成失败，两边都带着类似的时间戳，却没有共同的 trace ID。把一个线程池换成消息队列之后，为什么原先自动连起来的两段调用忽然断了？">
+<meta property='og:url' content='https://chenquan.me/posts/async-trace-context/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='可观测性' /><meta property='article:published_time' content='2022-12-18T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2022-12-18T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="Async traces">
+<meta name="twitter:description" content="在结算服务里搜到一条请求，它在“已投递发票任务”这里结束。半小时后，消费者日志说发票生成失败，两边都带着类似的时间戳，却没有共同的 trace ID。把一个线程池换成消息队列之后，为什么原先自动连起来的两段调用忽然断了？">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/%E4%BA%91%E5%8E%9F%E7%94%9F/">云原生</a>
+                <time datetime="2022-12-18">2022-12-18</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">Async traces</h1>
+            <p class="reading-deck">在结算服务里搜到一条请求，它在“已投递发票任务”这里结束。半小时后，消费者日志说发票生成失败，两边都带着类似的时间戳，却没有共同的 trace ID。把一个线程池换成消息队列之后，为什么原先自动连起来的两段调用忽然断了？</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/async-trace-context_hu_fe646a400b37a9f6.webp"
+                    srcset="/banners/async-trace-context_hu_fe646a400b37a9f6.webp 540w, /banners/async-trace-context_hu_b24313cdf2eecaee.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#生产者退出之前把什么留给消息">生产者退出之前，把什么留给消息</a></li>
+    <li><a href="#第二次尝试该接哪一段">第二次尝试该接哪一段</a></li>
+    <li><a href="#一个批次有两个父亲怎么办">一个批次有两个父亲怎么办</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#生产者退出之前把什么留给消息">生产者退出之前，把什么留给消息</a></li>
+    <li><a href="#第二次尝试该接哪一段">第二次尝试该接哪一段</a></li>
+    <li><a href="#一个批次有两个父亲怎么办">一个批次有两个父亲怎么办</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>在结算服务里搜到一条请求，它在“已投递发票任务”这里结束。半小时后，消费者日志说发票生成失败，两边都带着类似的时间戳，却没有共同的 trace ID。把一个线程池换成消息队列之后，为什么原先自动连起来的两段调用忽然断了？</p>
+<h2 id="生产者退出之前把什么留给消息"><a href="#%e7%94%9f%e4%ba%a7%e8%80%85%e9%80%80%e5%87%ba%e4%b9%8b%e5%89%8d%e6%8a%8a%e4%bb%80%e4%b9%88%e7%95%99%e7%bb%99%e6%b6%88%e6%81%af" class="header-anchor"></a>生产者退出之前，把什么留给消息
+</h2><p>同步调用时，客户端一般能从当前执行上下文取出父 span。消息发出后，生产者线程可以立即去处理别人的订单。消费者甚至可能明天才启动，当然读不到昨天那条线程上的变量。要让因果关系跨过这段间隔，生产端需要在发送那条具体消息时，把当前追踪上下文注入消息头或信封。若把注入动作拖到后台批量刷新阶段，当前 span 很可能早就换了主人。</p>
+<p>以 W3C Trace Context 为例，traceparent 携带版本、trace ID、父 span ID 和标志。消费者提取它后为本次处理创建自己的 span。对于一个明确来自单条消息的任务，应用可以选择让该 span 接续生产者的上下文。写入日志时同时保留业务任务号 J 和本次尝试编号。trace ID 适合关联观察记录；订单去重、授权和重试计数各有自己的依据，不能借 trace ID 代办。</p>
+<p><img alt="任务 J 经历两次处理。同一业务任务有两次独立执行记录。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/async-trace-context.svg"></p>
+<h2 id="第二次尝试该接哪一段"><a href="#%e7%ac%ac%e4%ba%8c%e6%ac%a1%e5%b0%9d%e8%af%95%e8%af%a5%e6%8e%a5%e5%93%aa%e4%b8%80%e6%ae%b5" class="header-anchor"></a>第二次尝试该接哪一段
+</h2><p>假设 J 首次由消费者 C1 领取，文件已生成，写存储时报错。这次处理应结束自己的 span，记下实际错误和耗时。消息后来被 C2 领取时，J 仍叫 J，但第二次执行要有新的 span ID。这样能分别观察 C1 的存储超时与 C2 的成功，而不是把两次相隔十分钟的处理记成一次特别慢的函数调用。</p>
+<p>如果是中间件原样重投，C2 读到的可能仍是最初生产者的上下文。两个处理 span 可以是兄弟，业务尝试号说明先后。如果是 C1 明确生成一条新的重试消息，它可以在发布时传播新的上下文，留下由哪次处理触发重试的因果证据。究竟用了哪种做法，会改变树形图的样子。只要不把队列里的十分钟涂成 C1 的 CPU 时间，这两种表达都有解释价值。</p>
+<p>可以把生产入队、开始处理、业务完成三个时间点分开保存。开始减入队表示这次记录覆盖的排队等待，完成减开始表示处理耗时。跨机器做减法需要留意时钟误差，消息原样重投时最初入队时间也未必是这次尝试的入队时间。给字段起清楚的名字，能避免把“任务已经活了多久”错当作“本次等了多久”。</p>
+<h2 id="一个批次有两个父亲怎么办"><a href="#%e4%b8%80%e4%b8%aa%e6%89%b9%e6%ac%a1%e6%9c%89%e4%b8%a4%e4%b8%aa%e7%88%b6%e4%ba%b2%e6%80%8e%e4%b9%88%e5%8a%9e" class="header-anchor"></a>一个批次有两个父亲怎么办
+</h2><p>现在消费者一次拿到 J 和 K，它们来自完全不同的请求。若随手用批次第一条消息当父节点，仪表盘会让 K 看起来也是 J 触发的。一个 span 只能有一个父节点；对于这次共同处理，可用 span links 记录两个来源，或者给每条消息创建自己的处理 span，再单独记录合批写入的操作。选择取决于失败能否分到具体消息，以及查询时想沿哪种关系往回走。</p>
+<p>试验起来也简单：先分别发 J 和 K，核对各自生产端与处理端的 trace、span 和业务 ID，再混成同一批；最后只重试 J。若 K 被带进 J 的第二次尝试，检查提取上下文后有没有正确结束作用域。复用线程不应复用上一条消息的父节点。做完这三次对照，最初那张丢失的发票就能沿任务号找到两次执行，再沿追踪关系找到各自的来源。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

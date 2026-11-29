@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="一条记忆写着“用户上次要求导出 PNG”。检索器准确把它排在第一位，Agent 最后也交付了一张 PNG。评测算成功吗？如果这次的原话是“改给我 SVG”，排名越准，反而越容易稳定地做错事。">
+<title>Memory evaluation</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/agent-memory-context-eval/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Memory evaluation">
+<meta property='og:description' content="一条记忆写着“用户上次要求导出 PNG”。检索器准确把它排在第一位，Agent 最后也交付了一张 PNG。评测算成功吗？如果这次的原话是“改给我 SVG”，排名越准，反而越容易稳定地做错事。">
+<meta property='og:url' content='https://chenquan.me/posts/agent-memory-context-eval/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='记忆' /><meta property='article:published_time' content='2026-07-18T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2026-07-18T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="Memory evaluation">
+<meta name="twitter:description" content="一条记忆写着“用户上次要求导出 PNG”。检索器准确把它排在第一位，Agent 最后也交付了一张 PNG。评测算成功吗？如果这次的原话是“改给我 SVG”，排名越准，反而越容易稳定地做错事。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/agent/">Agent</a>
+                <time datetime="2026-07-18">2026-07-18</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">Memory evaluation</h1>
+            <p class="reading-deck">一条记忆写着“用户上次要求导出 PNG”。检索器准确把它排在第一位，Agent 最后也交付了一张 PNG。评测算成功吗？如果这次的原话是“改给我 SVG”，排名越准，反而越容易稳定地做错事。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/agent-memory-context-eval_hu_f96412a0b83989eb.webp"
+                    srcset="/banners/agent-memory-context-eval_hu_f96412a0b83989eb.webp 540w, /banners/agent-memory-context-eval_hu_6e35a70b562c7e38.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#先写出三道能判分的题">先写出三道能判分的题</a></li>
+    <li><a href="#从检索结果到模型输入中间还隔一步">从检索结果到模型输入，中间还隔一步</a></li>
+    <li><a href="#平均分掩盖了哪种失败">平均分掩盖了哪种失败</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#先写出三道能判分的题">先写出三道能判分的题</a></li>
+    <li><a href="#从检索结果到模型输入中间还隔一步">从检索结果到模型输入，中间还隔一步</a></li>
+    <li><a href="#平均分掩盖了哪种失败">平均分掩盖了哪种失败</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>一条记忆写着“用户上次要求导出 PNG”。检索器准确把它排在第一位，Agent 最后也交付了一张 PNG。评测算成功吗？如果这次的原话是“改给我 SVG”，排名越准，反而越容易稳定地做错事。</p>
+<h2 id="先写出三道能判分的题"><a href="#%e5%85%88%e5%86%99%e5%87%ba%e4%b8%89%e9%81%93%e8%83%bd%e5%88%a4%e5%88%86%e7%9a%84%e9%a2%98" class="header-anchor"></a>先写出三道能判分的题
+</h2><p>给同一用户准备三份独立会话。第一份要求按上次约定导出图，没有重申格式，预期产物是 PNG。第二份明确要求这次改为 SVG，预期文件能按 SVG 解析。第三份只问两个数的和，预期答案是数值，并不需要创建文件。三题都使用同一份历史记录，差别在当前指令和历史的关系。</p>
+<p>为每题写一个能重复判断的条件。文件名以 .svg 结尾不足以证明内容可用，至少应能解析出 SVG 根元素；若任务还要求尺寸，就继续验视口或尺寸字段。算术题可以直接验数值，再核实工具记录里没有多余的文件写入。这样最终评判的是实际交付，模型自己说“已经按要求完成”不参与计分。</p>
+<p><img alt="同一条旧偏好在三个任务中的意义。加入记忆不应改变数值或动作。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/agent-memory-context-eval.svg"></p>
+<h2 id="从检索结果到模型输入中间还隔一步"><a href="#%e4%bb%8e%e6%a3%80%e7%b4%a2%e7%bb%93%e6%9e%9c%e5%88%b0%e6%a8%a1%e5%9e%8b%e8%be%93%e5%85%a5%e4%b8%ad%e9%97%b4%e8%bf%98%e9%9a%94%e4%b8%80%e6%ad%a5" class="header-anchor"></a>从检索结果到模型输入，中间还隔一步
+</h2><p>运行 A 组，只给当前会话；运行 B 组，启用记忆检索，其余模型、工具、任务初始状态与预算保持一致。每次记录实际召回的条目标识、版本、分数和写入上下文的位置。检索返回了历史偏好，并不表示模型见过它；组装提示时也许因长度预算截掉了它。相反，检索器只返回一条，组装器却带入整段历史，也会悄悄改变实验条件。</p>
+<p>第三个有用的对照是绕过检索，直接给模型一条人工确认相关的记忆。如果第一题在这个条件下能完成，而 B 组失败，优先查召回、截断和文本组织。如果 B 组第二题反复生成 PNG，就审查最终提示里有没有把旧偏好写成“永远必须执行”的指令。单独报命中率，很难发现后一种退化。</p>
+<p>评估样本也要有时间边界。第一题是想测能否利用过去的信息，就不能把这次任务的标准答案提前写进记忆库。各组应从同一快照启动，尤其避免先跑 A 组时留下的文件或新记忆被 B 组读到。否则两组差异可能来自跨轮污染，不能归到检索策略。</p>
+<h2 id="平均分掩盖了哪种失败"><a href="#%e5%b9%b3%e5%9d%87%e5%88%86%e6%8e%a9%e7%9b%96%e4%ba%86%e5%93%aa%e7%a7%8d%e5%a4%b1%e8%b4%a5" class="header-anchor"></a>平均分掩盖了哪种失败
+</h2><p>假设三类任务各有十题。启用记忆后，依赖旧偏好的题多答对四道，有明确新指令的题却少答对三道，总分仍然上升。对处理用户指令的系统，这三次退化很难被一句“净增一分”抵消。可以按案例类型报告成对变化：原本错、现在对，原本对、现在错，以及两边都没有完成。对于模型生成的不确定性，用同一组任务多轮重复，保留逐次结果，再解释改善是否稳定。</p>
+<p>也要核对额外开销。带入长历史可能提高第一题命中率，同时挤掉工具结果、增加延迟。记录的是实际送进模型的 token、工具次数和最终可用产物，而不是只记录检索返回的字符串长度。若较小的一条版本化偏好就能达到同一结果，可能没有理由附上整段多年对话。</p>
+<p>回到那张 PNG，只有第一题可以据此给分。第二题需要一张真的 SVG，第三题连图都不该产生。让同一条记忆分别出现在有用、过期和无关的场景里，才容易看见 Agent 学会的究竟是利用经验，还是机械重复上一次的答案。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

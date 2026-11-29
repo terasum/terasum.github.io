@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="同一份输入，第一次调用函数花 320 毫秒，紧接着调用只要 80 毫秒。你在处理器入口和出口打了时间戳，两次居然都是 50 毫秒。要是只按这份埋点做性能分析，最慢的 240 毫秒就从视野里消失了。">
+<title>Cold start</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/serverless-cold-start/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Cold start">
+<meta property='og:description' content="同一份输入，第一次调用函数花 320 毫秒，紧接着调用只要 80 毫秒。你在处理器入口和出口打了时间戳，两次居然都是 50 毫秒。要是只按这份埋点做性能分析，最慢的 240 毫秒就从视野里消失了。">
+<meta property='og:url' content='https://chenquan.me/posts/serverless-cold-start/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='Serverless' /><meta property='article:published_time' content='2024-03-16T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2024-03-16T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="Cold start">
+<meta name="twitter:description" content="同一份输入，第一次调用函数花 320 毫秒，紧接着调用只要 80 毫秒。你在处理器入口和出口打了时间戳，两次居然都是 50 毫秒。要是只按这份埋点做性能分析，最慢的 240 毫秒就从视野里消失了。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/%E4%BA%91%E5%8E%9F%E7%94%9F/">云原生</a>
+                <time datetime="2024-03-16">2024-03-16</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">Cold start</h1>
+            <p class="reading-deck">同一份输入，第一次调用函数花 320 毫秒，紧接着调用只要 80 毫秒。你在处理器入口和出口打了时间戳，两次居然都是 50 毫秒。要是只按这份埋点做性能分析，最慢的 240 毫秒就从视野里消失了。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/serverless-cold-start_hu_eee7ff6f20172c2c.webp"
+                    srcset="/banners/serverless-cold-start_hu_eee7ff6f20172c2c.webp 540w, /banners/serverless-cold-start_hu_d94d21afe8cc7d6d.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#第一行日志之前已经做了什么">第一行日志之前已经做了什么</a></li>
+    <li><a href="#把-import-放进函数里真的快了吗">把 import 放进函数里真的快了吗</a></li>
+    <li><a href="#用什么样的流量验收优化">用什么样的流量验收优化</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#第一行日志之前已经做了什么">第一行日志之前已经做了什么</a></li>
+    <li><a href="#把-import-放进函数里真的快了吗">把 import 放进函数里真的快了吗</a></li>
+    <li><a href="#用什么样的流量验收优化">用什么样的流量验收优化</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>同一份输入，第一次调用函数花 320 毫秒，紧接着调用只要 80 毫秒。你在处理器入口和出口打了时间戳，两次居然都是 50 毫秒。要是只按这份埋点做性能分析，最慢的 240 毫秒就从视野里消失了。</p>
+<h2 id="第一行日志之前已经做了什么"><a href="#%e7%ac%ac%e4%b8%80%e8%a1%8c%e6%97%a5%e5%bf%97%e4%b9%8b%e5%89%8d%e5%b7%b2%e7%bb%8f%e5%81%9a%e4%ba%86%e4%bb%80%e4%b9%88" class="header-anchor"></a>第一行日志之前已经做了什么
+</h2><p>以按需运行的 Lambda 函数为例，新的执行环境要准备运行时，加载函数代码，执行处理器之外的初始化，然后才能调用 handler。Python 模块顶层的导入和对象构造就可能落在这段时间里。若引入一个体积很大的依赖，只在 handler 第一行开始计时，能看见依赖带来的处理收益，却看不见新环境第一次加载它的代价。</p>
+<p>把一次调用拆成三只表。客户端量端到端，平台报告里看执行时长和适用时出现的 Init Duration，应用在 handler 内量具体的业务段。三只表的起止位置不同。假设首次端到端 320 毫秒，后续 80 毫秒，而处理器都约 50 毫秒，只能先说首尾之间多出了约 240 毫秒。若平台显示这次初始化为 180 毫秒，余下差异还可能涉及客户端建连、路由、排队以及采样误差，不能全部写成“加载镜像”。</p>
+<p><img alt="首次请求 320 ms 应当怎么拆。结合初始化日志与连接计时再归因。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/serverless-cold-start.svg"></p>
+<h2 id="把-import-放进函数里真的快了吗"><a href="#%e6%8a%8a-import-%e6%94%be%e8%bf%9b%e5%87%bd%e6%95%b0%e9%87%8c%e7%9c%9f%e7%9a%84%e5%bf%ab%e4%ba%86%e5%90%97" class="header-anchor"></a>把 import 放进函数里真的快了吗
+</h2><p>假设 30% 的请求要解析 PDF，其余只读元数据。把 PDF 库从模块顶层移到解析分支，首次调用恰好只读元数据时，确实可能省下加载。但这个执行环境第一次接到 PDF 时，会在 handler 内支付那笔费用。若对照组只请求元数据，最后得出的“所有请求都快了”就没有依据。</p>
+<p>可以用同一版本做有目的的对照：新环境先读元数据，然后连续解析两份同样大小的 PDF。每次记录业务分支、环境内的首次标志、handler 耗时和平台提供的初始化数据。若第一份 PDF 明显慢、第二份恢复正常，再在导入前后打点，就能判断成本是不是被推迟了。进程内的首次标志只说明该进程第一次执行了这段逻辑，它不能替平台断定底层到底做了哪些准备。</p>
+<p>数据库连接池也会出现类似现象。模块级创建一个客户端对象，并不保证它已建立网络连接。第一次真正发查询时仍可能做 DNS、握手和认证。若初始化日志变短，首条业务查询却变长，两件事并不矛盾。要找适合提前完成的动作，先量对象创建和首次实际使用各用了多少时间。</p>
+<h2 id="用什么样的流量验收优化"><a href="#%e7%94%a8%e4%bb%80%e4%b9%88%e6%a0%b7%e7%9a%84%e6%b5%81%e9%87%8f%e9%aa%8c%e6%94%b6%e4%bc%98%e5%8c%96" class="header-anchor"></a>用什么样的流量验收优化
+</h2><p>串行调用同一个函数几百次，很容易主要采到复用环境的请求。提高并发后，平台才可能需要额外环境，这时新环境的占比也会改变。反过来，不能凭半小时没人调用就断言下一次一定使用新环境，复用由平台控制。最好同时报告样本数、观察到的初始化比例，以及两组各自的时延分布，避免把环境构成变化误当成代码改善。</p>
+<p>回到 320 毫秒，真正值得庆祝的并非 Init Duration 单独下降。若目标是让读元数据的请求尽快返回，就检查该分支端到端的分位数；若 PDF 是用户最在意的功能，把首次解析也放进验收样本。让计时边界贴着用户等待的操作，才知道自己减少的是等待，还是只把它移到了下一次调用。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>

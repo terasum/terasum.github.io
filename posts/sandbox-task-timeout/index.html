@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="用户让 Agent 运行一个十秒钟的小程序，客户端只愿等三秒。界面准时亮起“超时”，用户又点了一次重试。现在到底有几个程序在运行？这个问题没法从“超时”两个字回答，关键要看是谁的计时器响了。">
+<title>Task timeout</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/sandbox-task-timeout/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="Task timeout">
+<meta property='og:description' content="用户让 Agent 运行一个十秒钟的小程序，客户端只愿等三秒。界面准时亮起“超时”，用户又点了一次重试。现在到底有几个程序在运行？这个问题没法从“超时”两个字回答，关键要看是谁的计时器响了。">
+<meta property='og:url' content='https://chenquan.me/posts/sandbox-task-timeout/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='AgentRun' /><meta property='article:published_time' content='2026-09-19T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2026-09-19T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="Task timeout">
+<meta name="twitter:description" content="用户让 Agent 运行一个十秒钟的小程序，客户端只愿等三秒。界面准时亮起“超时”，用户又点了一次重试。现在到底有几个程序在运行？这个问题没法从“超时”两个字回答，关键要看是谁的计时器响了。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/agent/">Agent</a>
+                <time datetime="2026-09-19">2026-09-19</time>
+                <span>阅读时长: 3 分钟</span>
+            </div>
+            <h1 id="reading-title">Task timeout</h1>
+            <p class="reading-deck">用户让 Agent 运行一个十秒钟的小程序，客户端只愿等三秒。界面准时亮起“超时”，用户又点了一次重试。现在到底有几个程序在运行？这个问题没法从“超时”两个字回答，关键要看是谁的计时器响了。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/sandbox-task-timeout_hu_2dc032e3f0bd84e3.webp"
+                    srcset="/banners/sandbox-task-timeout_hu_2dc032e3f0bd84e3.webp 540w, /banners/sandbox-task-timeout_hu_ef460257e4b15a62.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="297"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#让程序留下一串容易辨认的脚印">让程序留下一串容易辨认的脚印</a></li>
+    <li><a href="#取消的是哪一个对象">取消的是哪一个对象</a></li>
+    <li><a href="#用户点重试时怎么办">用户点重试时怎么办</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#让程序留下一串容易辨认的脚印">让程序留下一串容易辨认的脚印</a></li>
+    <li><a href="#取消的是哪一个对象">取消的是哪一个对象</a></li>
+    <li><a href="#用户点重试时怎么办">用户点重试时怎么办</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p>用户让 Agent 运行一个十秒钟的小程序，客户端只愿等三秒。界面准时亮起“超时”，用户又点了一次重试。现在到底有几个程序在运行？这个问题没法从“超时”两个字回答，关键要看是谁的计时器响了。</p>
+<h2 id="让程序留下一串容易辨认的脚印"><a href="#%e8%ae%a9%e7%a8%8b%e5%ba%8f%e7%95%99%e4%b8%8b%e4%b8%80%e4%b8%b2%e5%ae%b9%e6%98%93%e8%be%a8%e8%ae%a4%e7%9a%84%e8%84%9a%e5%8d%b0" class="header-anchor"></a>让程序留下一串容易辨认的脚印
+</h2><p>可以先用无副作用的测试任务，每秒输出一个带序号的标记，一共十次，并主动刷新缓冲区。为这次运行保存沙箱编号、业务任务号和平台提供的执行标识。客户端设三秒截止时间。如果 SDK 把输出先缓存在本地，界面最后看到 tick 2，也可能只是后面的输出没再被读取，不能据此断言进程死在第三秒。</p>
+<p>第一组让客户端正常等到结束，记下终态、退出值和输出序号。第二组只让本地等待超时，保持服务端执行条件不变。如果平台支持与原执行重新关联，从另一个连接读取后续状态。若在原执行编号下后来读到 tick 8，就能确认至少在那个时刻任务还活着。若无法查询，记录“状态未知”也比擅自标记“已取消”准确。某些接口会随连接断开中止工作，另一些允许后台继续，不能把其中一类的行为推广到所有沙箱。</p>
+<p><img alt="客户端停止等待后还需要查什么。停止任务和释放沙箱各有自己的结果。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/sandbox-task-timeout.svg"></p>
+<h2 id="取消的是哪一个对象"><a href="#%e5%8f%96%e6%b6%88%e7%9a%84%e6%98%af%e5%93%aa%e4%b8%80%e4%b8%aa%e5%af%b9%e8%b1%a1" class="header-anchor"></a>取消的是哪一个对象
+</h2><p>第三组在客户端超时后，向原任务提交平台支持的取消操作。收到“受理”只能说明控制面收到这个意图。执行端可能稍后处理，也可能碰上任务已正常结束。调用方应继续查询原执行，区分正常完成、因取消终止，以及尚未确认。若系统没有单任务取消能力，而只能关闭整份沙箱，要先弄清这个环境是否还承载别的任务。</p>
+<p>对一个有子进程的命令，父进程退出也不能直接证明它启动的所有工作都结束了。运行时的管理单位可能是单个进程、进程组或整份环境。选择无副作用的测试程序并记录子任务终态，才能知道取消覆盖到哪里。单纯在客户端抛 TimeoutError，只会沿本地调用栈传播，远端进程不可能通过这个 Python 异常自动得知意图。</p>
+<p>另一个时间边界是工作区输出。任务可能已经完成并写好报告，只是确认包晚到；也可能只写了一半文件。将结果写入临时位置，完成后再发布带摘要的最终产物，能让读取方区分这两种情况。即使日志里已经出现“开始保存”，在缺少终态和完整性检查时，也不应把半份文件交给用户。</p>
+<h2 id="用户点重试时怎么办"><a href="#%e7%94%a8%e6%88%b7%e7%82%b9%e9%87%8d%e8%af%95%e6%97%b6%e6%80%8e%e4%b9%88%e5%8a%9e" class="header-anchor"></a>用户点重试时怎么办
+</h2><p>若任务只是读版本号，可以重新执行，但最好把两次尝试的结果分别归到各自编号。若任务会发送通知或登记订单，重试之前应先用稳定业务键查询目标系统。给第二次运行换一个新的执行编号是合理的，给同一业务动作换一个全新的去重键则会消除原本的保护。取消与重试并发时，两次尝试也都可能曾经到达过外部系统。</p>
+<p>最后再检查沙箱资源。某个任务退出后，环境可能被保留供下次调用，空闲回收有自己的计时规则。需要释放时明确关闭并保留确认；关闭响应丢失时按原编号核对。界面上的第一句可以及时告诉用户“等待已超时”，随后根据真实状态更新为“任务仍在执行”“已终止”或“结果已取回”。这样再遇到开头那次重试，系统至少知道哪两份执行需要对账。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>
