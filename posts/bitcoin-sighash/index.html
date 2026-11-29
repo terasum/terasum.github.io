@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-cn" dir="ltr">
+    <head><meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'><meta name='description' content="Alice 签完名，Bob 还能追加自己的输入吗？从一笔共同付款看节点怎样重建签名摘要，以及 SIGHASH_ALL 和 ANYONECANPAY 各自约束哪些字段。">
+<title>比特币交易签名覆盖哪些数据</title>
+
+
+<link rel="canonical" href="https://chenquan.me/posts/bitcoin-sighash/">
+
+
+
+<link rel="stylesheet" href="/scss/style.min.a1f74fb72ea7fed3de6fb129d0160f56a494c7e9b9d32a21483fdc5b4522261d.css"><meta property='og:title' content="比特币交易签名覆盖哪些数据">
+<meta property='og:description' content="Alice 签完名，Bob 还能追加自己的输入吗？从一笔共同付款看节点怎样重建签名摘要，以及 SIGHASH_ALL 和 ANYONECANPAY 各自约束哪些字段。">
+<meta property='og:url' content='https://chenquan.me/posts/bitcoin-sighash/'>
+<meta property='og:site_name' content='codestack'>
+<meta property='og:type' content='article'><meta property='article:section' content='Posts' /><meta property='article:tag' content='Bitcoin' /><meta property='article:tag' content='交易验证' /><meta property='article:published_time' content='2017-12-18T00:00:00&#43;00:00'/><meta property='article:modified_time' content='2017-12-18T00:00:00&#43;00:00'/>
+<meta name="twitter:title" content="比特币交易签名覆盖哪些数据">
+<meta name="twitter:description" content="Alice 签完名，Bob 还能追加自己的输入吗？从一笔共同付款看节点怎样重建签名摘要，以及 SIGHASH_ALL 和 ANYONECANPAY 各自约束哪些字段。">
+    </head>
+    <body class="article-page editorial-reading">
+    <script>
+        (function() {
+            const colorSchemeKey = 'StackColorScheme';
+            if(!localStorage.getItem(colorSchemeKey)){
+                localStorage.setItem(colorSchemeKey, "auto");
+            }
+        })();
+    </script><script>
+    (function() {
+        const colorSchemeKey = 'StackColorScheme';
+        const colorSchemeItem = localStorage.getItem(colorSchemeKey);
+        const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+
+        if (colorSchemeItem == 'dark' || colorSchemeItem === 'auto' && supportDarkMode) {
+            
+
+            document.documentElement.dataset.scheme = 'dark';
+        } else {
+            document.documentElement.dataset.scheme = 'light';
+        }
+    })();
+</script>
+<div class="container main-container flex on-phone--column extended">
+            <main class="main full-width">
+    <header class="editorial-header" id="page-start">
+    <a class="editorial-brand" href="/">codestack</a>
+    <nav aria-label="主导航">
+        <a href="/">首页</a>
+        <a href="/#articles">文章</a>
+        <a href="/index.xml">RSS</a>
+    </nav>
+</header>
+
+    
+    
+
+    <article class="reading-article" aria-labelledby="reading-title">
+        <header class="reading-intro">
+            <div class="reading-meta">
+                <a href="/categories/%E5%8C%BA%E5%9D%97%E9%93%BE/">区块链</a>
+                <time datetime="2017-12-18">2017-12-18</time>
+                <span>阅读时长: 5 分钟</span>
+            </div>
+            <h1 id="reading-title">比特币交易签名覆盖哪些数据</h1>
+            <p class="reading-deck">Alice 签完名，Bob 还能追加自己的输入吗？从一笔共同付款看节点怎样重建签名摘要，以及 SIGHASH_ALL 和 ANYONECANPAY 各自约束哪些字段。</p>
+        </header>
+
+        
+            
+                
+                
+                <img class="reading-cover" src="/banners/bitcoin-sighash_hu_da1a83363ab0d396.webp"
+                    srcset="/banners/bitcoin-sighash_hu_da1a83363ab0d396.webp 540w, /banners/bitcoin-sighash_hu_61025b13f9848c32.webp 1080w"
+                    sizes="(max-width: 850px) 100vw, 1000px" width="1080" height="608"
+                    alt="" fetchpriority="high">
+            
+        
+
+        <div class="reading-grid reading-grid--toc">
+            
+                <details class="reading-mobile-toc">
+                    <summary>本文目录</summary>
+                    <nav class="toc-nav" aria-label="本文目录">
+  <ul>
+    <li><a href="#节点拿什么验签">节点拿什么验签</a></li>
+    <li><a href="#bob-加入输入改动了哪些字节">Bob 加入输入，改动了哪些字节</a></li>
+    <li><a href="#如果每个人只想固定自己的那笔输出">如果每个人只想固定自己的那笔输出</a></li>
+  </ul>
+</nav>
+                </details>
+                <aside class="reading-rail" aria-labelledby="reading-toc-title">
+                    <h2 id="reading-toc-title">本文目录</h2>
+                    <nav class="toc-nav" aria-labelledby="reading-toc-title">
+  <ul>
+    <li><a href="#节点拿什么验签">节点拿什么验签</a></li>
+    <li><a href="#bob-加入输入改动了哪些字节">Bob 加入输入，改动了哪些字节</a></li>
+    <li><a href="#如果每个人只想固定自己的那笔输出">如果每个人只想固定自己的那笔输出</a></li>
+  </ul>
+</nav>
+                </aside>
+            
+            <section class="article-content">
+    
+    
+    <p><em>What a Bitcoin transaction signature commits to</em></p>
+<p>Alice 和 Bob 凑钱付一张账单。商家收 60,000 聪，Alice 手里有一笔 50,000 聪的未花费输出，Bob 准备用自己的输入补齐余款和手续费。两个人的签名设备不在一起。能不能让 Alice 先签好，把交易发给 Bob，等他加上自己的输入再广播？</p>
+<p>如果 Alice 的钱包按普通付款的方式签名，Bob 加完输入，她就得再签一次。哪怕商家的地址和金额一个字节都没动，节点也会拒绝她原来的签名。要弄清缘由，可以看一眼脚本执行到 <code>OP_CHECKSIG</code> 时，节点手里究竟有什么。</p>
+<h2 id="节点拿什么验签"><a href="#%e8%8a%82%e7%82%b9%e6%8b%bf%e4%bb%80%e4%b9%88%e9%aa%8c%e7%ad%be" class="header-anchor"></a>节点拿什么验签
+</h2><p>以 SegWit v0 的公钥哈希支付（P2WPKH）为例，Alice 提供公钥和一份签名。签名末尾还跟着一个字节，告诉节点该按哪条规则计算摘要。这个字节常见的值是 <code>0x01</code>，也就是 <code>SIGHASH_ALL</code>。</p>
+<p>节点知道自己正在检查哪个输入，也能查到它引用的旧输出。它把交易版本、锁定时间、当前输入引用的旧输出、旧输出金额等数据按规定顺序写成字节，再做两次 SHA-256。公钥和签名要验证的就是这个结果。对于一笔有多个输入的交易，节点会分别算出每个输入要验证的摘要。</p>
+<p><img alt="节点用交易和 Alice 的旧输出重建摘要，再用见证中的公钥和签名执行 ECDSA 验签。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/sighash-verification.svg"></p>
+<p>图中有两处需要从不同地方取数。Alice 那笔 50,000 聪写在上一笔交易的输出里，这次付款的输入通过前序交易 ID 和输出序号引用它。假如离线钱包收到的金额是 49,000 聪，哪怕地址、私钥和付款交易全对，它也会签出另一份摘要。节点用旧输出里的 50,000 聪验签，这个差异就暴露了。</p>
+<p>如果在签名设备和节点里分别打印送进哈希函数的字节，可以直接找到金额。紧挨着金额之前的是 <code>scriptCode</code>。对 Alice 的 P2WPKH 输入，旧输出里的锁定脚本只有 <code>00 14 &lt;20 字节公钥哈希&gt;</code>。计算摘要时，钱包取出这 20 字节，写成 <code>19 76 a9 14 &lt;公钥哈希&gt; 88 ac</code>。开头的 <code>19</code> 表示后面的脚本长 25 字节。再往后读八个字节，就是 50,000 聪的小端编码 <code>50 c3 00 00 00 00 00 00</code>。</p>
+<p>另一个值得对照的位置是末尾。在见证数据里，节点从 DER 签名后面取出一个字节的类型标志。构造摘要时，同一个值按四字节小端整数写入。Alice 选择普通付款时，这四个字节是 <code>01 00 00 00</code>。若钱包只写一个字节，即使前面的金额和脚本都正确，双方算出的摘要也会不同。</p>
+<h2 id="bob-加入输入改动了哪些字节"><a href="#bob-%e5%8a%a0%e5%85%a5%e8%be%93%e5%85%a5%e6%94%b9%e5%8a%a8%e4%ba%86%e5%93%aa%e4%ba%9b%e5%ad%97%e8%8a%82" class="header-anchor"></a>Bob 加入输入，改动了哪些字节
+</h2><p>在 <code>SIGHASH_ALL</code> 下，摘要里有一项叫 <code>hashPrevouts</code>。钱包依次取出每个输入引用的旧输出，把这些引用拼起来再做两次哈希。Alice 签名时这里只有她的一项。等 Bob 加入，节点看到的列表多了一项，算出来的值自然不同。全部输入的序列号也通过 <code>hashSequence</code> 一起参与计算。</p>
+<p><img alt="只追加 Bob 的输入时，ALL 要求 Alice 重签，ALL 加 ANYONECANPAY 则保留原签名。" loading="lazy" sizes="(max-width: 850px) calc(100vw - 32px), 724px" src="/diagrams/sighash-add-input.svg"></p>
+<p>如果 Alice 同意让 Bob 稍后加钱，她可以在签名前选用 <code>ALL | ANYONECANPAY</code>，标志值为 <code>0x81</code>。下面这段 Python 可以直接运行。为方便看清字节，用重复的 <code>11</code> 和 <code>22</code> 分别表示两笔前序交易的哈希，序列号取相同的值。我们只比较受追加输入影响的两项。</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="kn">from</span> <span class="nn">hashlib</span> <span class="kn">import</span> <span class="n">sha256</span>
+</span></span><span class="line"><span class="cl"><span class="kn">from</span> <span class="nn">struct</span> <span class="kn">import</span> <span class="n">pack</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">hash256</span><span class="p">(</span><span class="n">data</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">sha256</span><span class="p">(</span><span class="n">sha256</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">())</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">alice</span> <span class="o">=</span> <span class="nb">bytes</span><span class="o">.</span><span class="n">fromhex</span><span class="p">(</span><span class="s2">&#34;11&#34;</span> <span class="o">*</span> <span class="mi">32</span><span class="p">)</span> <span class="o">+</span> <span class="n">pack</span><span class="p">(</span><span class="s2">&#34;&lt;I&#34;</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="n">bob</span> <span class="o">=</span> <span class="nb">bytes</span><span class="o">.</span><span class="n">fromhex</span><span class="p">(</span><span class="s2">&#34;22&#34;</span> <span class="o">*</span> <span class="mi">32</span><span class="p">)</span> <span class="o">+</span> <span class="n">pack</span><span class="p">(</span><span class="s2">&#34;&lt;I&#34;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">input_hashes</span><span class="p">(</span><span class="n">outpoints</span><span class="p">,</span> <span class="n">flag</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="n">flag</span> <span class="o">==</span> <span class="mh">0x81</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span><span class="mi">32</span><span class="p">),</span> <span class="nb">bytes</span><span class="p">(</span><span class="mi">32</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">assert</span> <span class="n">flag</span> <span class="o">==</span> <span class="mh">0x01</span>
+</span></span><span class="line"><span class="cl">    <span class="n">sequences</span> <span class="o">=</span> <span class="n">pack</span><span class="p">(</span><span class="s2">&#34;&lt;I&#34;</span><span class="p">,</span> <span class="mh">0xfffffffd</span><span class="p">)</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">outpoints</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">hash256</span><span class="p">(</span><span class="sa">b</span><span class="s2">&#34;&#34;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">outpoints</span><span class="p">)),</span> <span class="n">hash256</span><span class="p">(</span><span class="n">sequences</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">before</span> <span class="o">=</span> <span class="n">input_hashes</span><span class="p">([</span><span class="n">alice</span><span class="p">],</span> <span class="mh">0x01</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="n">after</span> <span class="o">=</span> <span class="n">input_hashes</span><span class="p">([</span><span class="n">alice</span><span class="p">,</span> <span class="n">bob</span><span class="p">],</span> <span class="mh">0x01</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="k">assert</span> <span class="n">before</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">!=</span> <span class="n">after</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">and</span> <span class="n">before</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">!=</span> <span class="n">after</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="k">assert</span> <span class="n">input_hashes</span><span class="p">([</span><span class="n">alice</span><span class="p">],</span> <span class="mh">0x81</span><span class="p">)</span> <span class="o">==</span> <span class="n">input_hashes</span><span class="p">([</span><span class="n">alice</span><span class="p">,</span> <span class="n">bob</span><span class="p">],</span> <span class="mh">0x81</span><span class="p">)</span>
+</span></span></code></pre></div><p>第一条断言里，引用旧输出的字节从 36 个变成了 72 个，序列号从 4 个字节变成了 8 个。即使两人的序列号相同，把它写两遍也会改变哈希。第二条断言里，两项各占固定的 32 个零字节。当前输入的引用、金额和序列号另有各自的位置，Alice 的授权依然绑定她那笔钱。</p>
+<p>再看收款的一端。两种模式都用同样的方法计算 <code>hashOutputs</code>。每个输出依次写入八字节金额、脚本长度和收款脚本，再把所有输出顺序拼接，做两次 SHA-256。Bob 能追加输入，但如果他再加一个找零输出，哪怕商家原封不动地收到 60,000 聪，Alice 的签名也需要重做。</p>
+<p>这也给最初那张账单带来一个实际问题。如果 Alice 只签了一笔给商家 60,000 聪的输出，Bob 后来补进来的输入值 20,000 聪，那么总输入就是 70,000 聪，剩余的 10,000 聪全部成了手续费。两人若打算只付 1,000 聪手续费，给 Bob 的 9,000 聪找零就得在 Alice 签名以前写好。能晚点决定的是 Bob 用哪一笔钱，找零却要提前商量。</p>
+<h2 id="如果每个人只想固定自己的那笔输出"><a href="#%e5%a6%82%e6%9e%9c%e6%af%8f%e4%b8%aa%e4%ba%ba%e5%8f%aa%e6%83%b3%e5%9b%ba%e5%ae%9a%e8%87%aa%e5%b7%b1%e7%9a%84%e9%82%a3%e7%ac%94%e8%be%93%e5%87%ba" class="header-anchor"></a>如果每个人只想固定自己的那笔输出
+</h2><p>有时参与者事先只能确定自己那一份收款条件。这时可以考虑 <code>SIGHASH_SINGLE</code>。它按位置配对。签输入 0 时，摘要覆盖输出 0 的金额和脚本。签输入 1 时，覆盖的是输出 1。假设 Alice 在输入 0，商家在输出 0，改动输出 1 的找零金额不会破坏 Alice 的这份签名，把商家的金额从 60,000 改成 59,999 却会。实现里若把输出按金额重新排序，商家的位置也可能随之改变。</p>
+<p>单用 <code>SINGLE</code>，其他输入引用的旧输出仍在摘要里。希望各方分别准备好自己的输入和对应输出，再由一人组装交易，可以用 <code>SINGLE | ANYONECANPAY</code>。在 SegWit v0 下，一对输入和输出可以一起从位置 0 移到位置 1，只要验签时按新位置取到的仍是原来那笔输出。相比之下，<code>SIGHASH_NONE</code> 连对应输出也留给别人决定。用它给这张账单签名，Alice 就无法凭自己的签名保证商家收到钱。</p>
+<p>回到钱包界面，Alice 真正需要核对的是商家收到多少、找零给谁，以及签完以后 Bob 还需要改哪一项。如果两人的输入都已选好，普通的 <code>ALL</code> 就够了。如果只差 Bob 选用哪份旧输出，先定好商家和找零，再用 <code>ALL | ANYONECANPAY</code>，Alice 才能签一次就离开。</p>
+
+</section>
+
+        </div>
+        <div class="reading-end">
+            <a href="/#articles">查看全部文章</a>
+            <a href="#page-start">返回顶部 ↑</a>
+        </div>
+    </article>
+
+    <footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        
+        2026 codestack
+    </section>
+    
+    <section class="powerby">
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建 <br />
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.3">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+    </section>
+</footer>
+
+    <dialog class="reading-image-viewer" aria-label="查看原图">
+        <form method="dialog"><button type="submit">关闭</button></form>
+        <img alt="">
+    </dialog>
+    
+    <script type="module" src="/js/reading-images.js"></script>
+
+            </main>
+        </div>
+        
+<script type="text/javascript" src="/ts/main.f856840516f7c2ad1769a8f5937e3d08d6cb386e2cd2dd025ae696e0ff207958.js" defer></script>
+
+
+    </body>
+</html>
