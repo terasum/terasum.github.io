@@ -1,5 +1,5 @@
 {
-  "title": "Graph resume",
+  "title": "执行中断后，LangGraph 从哪里恢复",
   "date": "2025-08-16",
   "url": "/posts/langgraph-resume/",
   "description": "给报告发布流程加一道人工批准。审批节点先在文件里追加“已发起审批”，再调 interrupt 等用户。网页只弹了一次确认框，人也只按了一次同意，日志里为什么会出现两行“已发起审批”？",

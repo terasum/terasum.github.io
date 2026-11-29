@@ -1,5 +1,5 @@
 {
-  "title": "Node drain",
+  "title": "Kubernetes 排空节点时如何替换 Pod",
   "date": "2023-12-16",
   "url": "/posts/kubernetes-node-drain/",
   "description": "明早要给节点 A 升级内核。服务的两个副本分别在 A 和 B，维护脚本准备执行 drain，再等业务恢复到两副本。第一种故障是 drain 一直等待，旧 Pod 还在；第二种是 drain 已结束，新 Pod 却一直 Pending。两种情况都被叫作“迁移失败”，负责下一步的组件却不一样。",

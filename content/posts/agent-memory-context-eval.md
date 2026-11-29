@@ -1,5 +1,5 @@
 {
-  "title": "Memory evaluation",
+  "title": "如何评估检索到的记忆对 Agent 上下文和任务结果的影响",
   "date": "2026-07-18",
   "url": "/posts/agent-memory-context-eval/",
   "description": "一条记忆写着“用户上次要求导出 PNG”。检索器准确把它排在第一位，Agent 最后也交付了一张 PNG。评测算成功吗？如果这次的原话是“改给我 SVG”，排名越准，反而越容易稳定地做错事。",

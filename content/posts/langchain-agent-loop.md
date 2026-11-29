@@ -1,5 +1,5 @@
 {
-  "title": "Agent loop",
+  "title": "如何用 LangChain 工具调用构建 Agent 执行循环",
   "date": "2025-06-21",
   "url": "/posts/langchain-agent-loop/",
   "description": "用户问：“铅笔和笔记本各还有多少？”模型给了两个工具调用，随后什么也没发生。给模型绑定一个库存工具，很容易让人以为它已经能查仓库。其实此刻宿主拿到的只是一份计划，数据库连一次请求都还没收到。",

@@ -1,5 +1,5 @@
 {
-  "title": "OverlayFS",
+  "title": "从镜像层到容器的可写文件系统",
   "date": "2021-03-20",
   "url": "/posts/container-overlay/",
   "description": "用同一镜像启动 A 和 B，配置文件 /etc/demo.conf 里都写着 blue。把 A 里的值改成 green，B 仍然读到 blue。现在删除 A 里的文件，再重启 A，你希望看见哪一种结果：恢复 blue、保留 green，还是找不到文件？",

@@ -1,5 +1,5 @@
 {
-  "title": "Pod readiness",
+  "title": "Kubernetes 滚动更新时，新 Pod 何时开始接收流量",
   "date": "2023-10-14",
   "url": "/posts/kubernetes-rollout-traffic/",
   "description": "旧版本的接口返回 A，新版返回 B。发布期间你每秒访问一次 Service，Deployment 已经显示新 Pod 为 Running，连续十次响应却全是 A。后来第一次出现 B，Deployment 的 Available 数字仍没动。要解释这一分钟，得找四个不同的时刻：开始监听、就绪、进入端点列表，以及真正收到请求。",

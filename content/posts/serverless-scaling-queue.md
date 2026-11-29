@@ -1,5 +1,5 @@
 {
-  "title": "Scale-out delay",
+  "title": "Serverless 扩容跟上流量之前，队列会发生什么",
   "date": "2024-07-20",
   "url": "/posts/serverless-scaling-queue/",
   "description": "函数服务扩容成功了，错误率却到几秒钟后才降下来。看实例图，新实例已经 Ready；看用户日志，超时还在发生。这里容易漏掉一群人：新实例准备好的时候，门口已经有人等了好一阵。",

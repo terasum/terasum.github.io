@@ -1,5 +1,5 @@
 {
-  "title": "Sandbox startup",
+  "title": "Agent 沙箱如何从模板和镜像启动",
   "date": "2026-05-16",
   "url": "/posts/sandbox-template-image/",
   "description": "同一个 Agent 任务，昨天能在沙箱里生成 PDF，今天启动时说找不到程序。镜像标签都是 render:stable，模板名字也没变。只凭这两个字符串，能说今天和昨天跑的是同一个环境吗？",

@@ -1,5 +1,5 @@
 {
-  "title": "Container process",
+  "title": "Linux 命名空间和 cgroup 如何隔离并约束容器进程",
   "date": "2021-07-17",
   "url": "/posts/linux-container-process/",
   "description": "一个进程在容器里报告自己的 PID 是 1，宿主机上却能找到一条 PID 为 23140 的记录。把容器的 CPU 上限从一核调到半核后，进程的编号没变，任务却慢了。这里有两个问题容易被一句“容器隔离了资源”混在一起：先要找对同一个进程，随后才谈得上它为什么在等 CPU。",

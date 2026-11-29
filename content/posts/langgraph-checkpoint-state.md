@@ -1,5 +1,5 @@
 {
-  "title": "Checkpoint state",
+  "title": "LangGraph 检查点如何区分对话历史与执行状态",
   "date": "2025-12-13",
   "url": "/posts/langgraph-checkpoint-state/",
   "description": "刷新审批页，对话里最后一句还是“同意发布”。助手也能复述报告标题，点继续时却再次索要批准。另一种情况更麻烦：图知道用户已经批准，准备发布的文件却早被替换了。要把页面真正恢复到中断处，究竟需要保存几样东西？",

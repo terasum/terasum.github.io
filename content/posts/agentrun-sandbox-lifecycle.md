@@ -1,5 +1,5 @@
 {
-  "title": "Sandbox session",
+  "title": "跟踪 AgentRun 沙箱会话从启动到清理的全过程",
   "date": "2026-03-14",
   "url": "/posts/agentrun-sandbox-lifecycle/",
   "description": "让 Agent 打开一张测试网页，读出标题，再关闭浏览器沙箱。客户端最后打印了“已销毁”，这次任务就可以结账了吗？如果创建成功但浏览器一直没连上，或者标题早就读到了、关闭请求却超时，这句提示都不够用。",

@@ -1,5 +1,5 @@
 {
-  "title": "Pod scheduling",
+  "title": "从调度器的决策看 Kubernetes Pod 为何一直处于 Pending",
   "date": "2023-08-26",
   "url": "/posts/kubernetes-pending/",
   "description": "两台节点的 CPU 利用率都不到一半，新 Pod 却一直 Pending。监控看着还有一大截空闲，调度事件偏偏写着 Insufficient cpu。先不要急着加节点，打开这个 Pod 的 YAML 看一眼 spec.nodeName。这个字段有没有值，会把排查引向两条相差很远的路。",

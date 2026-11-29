@@ -1,5 +1,5 @@
 {
-  "title": "Mapping slots",
+  "title": "以太坊如何通过存储槽读取 Solidity mapping 的值",
   "date": "2020-11-21",
   "url": "/posts/solidity-mapping-slot/",
   "description": "合约的余额查询返回 7，你绕过 getter 直接读存储，却在槽 1 读到整整 32 字节零。区块号、合约地址和账户都对过了。最容易得出的结论是节点还没同步；更值得先问一句的是，槽 1 里本来该放什么？",

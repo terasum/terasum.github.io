@@ -1,5 +1,5 @@
 {
-  "title": "Task timeout",
+  "title": "Agent 任务超时后，沙箱进程会发生什么",
   "date": "2026-09-19",
   "url": "/posts/sandbox-task-timeout/",
   "description": "用户让 Agent 运行一个十秒钟的小程序，客户端只愿等三秒。界面准时亮起“超时”，用户又点了一次重试。现在到底有几个程序在运行？这个问题没法从“超时”两个字回答，关键要看是谁的计时器响了。",
