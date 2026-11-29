@@ -22,6 +22,9 @@ Lodash一直是我很喜欢用的一个库，代码也十分简洁优美，一�
 
 `_.after`函数几乎是Lodash中最容易理解的一个函数了，它一共有两个参数，第一个参数是调用次数`n`,第二个参数是`n`次调用之后执行的函数`func`。
 
+![after 的门槛设为三次。第一次调用，计数降到二。第二次调用，计数降到一。第三次调用，计数降到零，执行原函数。](/diagrams/lodash-source-code-analysis-1-detail-1.svg)
+
+
 ```javascript
 function after(n, func) {
       if (typeof func != 'function') {
@@ -37,6 +40,9 @@ function after(n, func) {
 ```
 
 这个函数的核心代码就是：
+
+![跨过门槛后继续调用会怎样。包装函数被调用，先递减内部计数。计数仍大于零，本次跳过原函数。计数小于一，用本次参数执行原函数。](/diagrams/lodash-source-code-analysis-1-detail-2.svg)
+
 
 ```javascript
 func.apply(this,arguments);
@@ -126,6 +132,9 @@ invoke bar: foo
 ## \_.map {#_map}
 
 `_.map`函数我们几乎随处可见，这个函数应用也相当广泛。
+
+![映射保留元素的位置。输入，一组元素。逐项调用，分别计算转换后的值。输出数组，按原来次序收集结果。](/diagrams/lodash-source-code-analysis-1-detail-3.svg)
+
 
 ```javascript
 function map(collection, iteratee) {
@@ -256,6 +265,9 @@ arguments[2] 6,8,10
 ## \_.ary {#_ary}
 
 这个函数是用来限制参数个数的。这个函数咋一看好像没有什么用，但我们考虑如下场景，将一个字符列表`['6','8','10']`转为整型列表`[6,8,10]`，用`_.map`实现，我们自然而然会写出这样的代码：
+
+![ary 怎样限制传给函数的实参。包装层，收到调用者传入的参数。限制范围以内，保留并传给原函数。超过上限，截去多出的参数。](/diagrams/lodash-source-code-analysis-1-detail-4.svg)
+
 
 ```javascript
 const _ = require("lodash");

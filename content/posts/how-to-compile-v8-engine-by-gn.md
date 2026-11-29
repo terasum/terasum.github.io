@@ -31,6 +31,9 @@ $ git clone git@github.com:v8/v8.git
 
 ## 获取依赖 {#获取依赖}
 
+
+![从 V8 检出得到构建依赖。源码目录，确定当前检出版本。depot_tools，提供依赖管理工具。gclient sync，同步该检出需要的依赖。](/diagrams/how-to-compile-v8-engine-by-gn-detail-1.svg)
+
 ### depot\_tools {#depot_tools}
 
 首先`git clone`如下的仓库：
@@ -97,6 +100,9 @@ export https_proxy=127.0.0.1:1080
 
 v8使用[Ninja](https://ninja-build.org/)作为编译工具，同时使用[GN](https://chromium.googlesource.com/chromium/src/+/lkcr/tools/gn/docs/quick_start.md)来生成`.ninja`文件。
 
+![GN 如何准备一个构建目录。构建参数，选择目标架构和构建模式。gn gen，根据参数生成构建规则。输出目录，供 Ninja 读取。](/diagrams/how-to-compile-v8-engine-by-gn-detail-2.svg)
+
+
 使用GN可以生成不同平台的编译配置文件：
 
 ```shell
@@ -157,6 +163,9 @@ v8_use_snapshot = true
 
 编译完整的V8代码（假设是x64.relrease）
 
+![同一输出目录可以构建哪些目标。默认目标，Ninja 按默认规则构建。指定 d8，构建命令行 shell 及其依赖。](/diagrams/how-to-compile-v8-engine-by-gn-detail-3.svg)
+
+
 ```shell
 ninja -C out.gn/x64.release
 ```
@@ -170,6 +179,9 @@ ninja -C out.gn/x64.release d8
 ## 生成开发项目 {#生成开发项目}
 
 如果想使用xcode进行开发，你可以这样做：
+
+![从 GN 配置生成 Xcode 工程。选择输出目录，隔离这组构建配置。生成 IDE 项目，使用 GN 的 Xcode 选项。打开工作区，在 Xcode 中浏览项目。](/diagrams/how-to-compile-v8-engine-by-gn-detail-4.svg)
+
 
 ```shell
 gn gen out/gn --ide=xcode

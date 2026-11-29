@@ -63,6 +63,12 @@ muti-line comment
 -- 值不可变(immutable)
 -- 你可以在gchi 中使用 :t 来查看数据类型
 
+```
+
+![从值读出类型的差别。布尔值，True 或 False。字符，单个字符使用单引号。字符串，由多个字符组成的列表。](/diagrams/haskell-the-language-you-should-learn-detail-1.svg)
+
+```haskell
+
 -- Int : 所有的数字范围在 -2^63 ~ 2^63
 -- :: Int 表示这个类型是一个Int类型的数据
 
@@ -342,7 +348,7 @@ whatAge x = "Nothing Import"
 factorial :: Int -&gt; Int
 -- 如果是0 则返回1 （递归函数)
 factorial 0 = 1
-factorial n = factorial(n -1)
+factorial n = n * factorial (n - 1)
 
 -- 3 * factorial (2) : 6
 -- 2 * factorial (1) : 2
@@ -350,6 +356,12 @@ factorial n = factorial(n -1)
 
 -- 当然你也可以定义一个乘法的Factorial
 productFactorial n = product [1..n]
+
+```
+
+![以阶乘说明递归何时结束。要求 3 的阶乘，展开为 3 乘 2 的阶乘。继续展开，直到 0 的阶乘为 1。逐层返回，乘回去得到 6。](/diagrams/haskell-the-language-you-should-learn-detail-2.svg)
+
+```haskell
 
 -- 我们能够利用竖线来根据不同情况下的返回值
 isOdd :: Int -&gt; Bool
@@ -399,6 +411,12 @@ getFirstItem all@(x:xs) = "The first letter in " ++ all ++ "is" ++ [x]
 
 -- ------ 高阶函数 -------
 -- 能够将一个函数像一个值一样传入到另一个函数中
+
+```
+
+![map 如何把函数当成参数。输入，列表 1、2、3。传入函数，每个元素乘以四。返回，新列表 4、8、12。](/diagrams/haskell-the-language-you-should-learn-detail-3.svg)
+
+```haskell
 
 times4 :: Int -&gt; Int
 times4 x = x * 4
@@ -625,6 +643,12 @@ readFromFile = do
 
 -- ------ EXAMPLE: FIBONACCI SEQUENCE ------
 -- 1,1,2,3,5,8, ...
+
+```
+
+![斐波那契数列怎样延伸。已知前缀，从 1、1 开始。相邻求和，1 加 1 得到 2。继续求和，1 加 2 得到 3。](/diagrams/haskell-the-language-you-should-learn-detail-4.svg)
+
+```haskell
 
 -- 1 : 1 : 代表函数的开始
 -- | 表示对于每个 a,b 并将其相加

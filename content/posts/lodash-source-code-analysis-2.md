@@ -21,6 +21,9 @@
 
 众所周知，`_.reduce`函数能够将一个集合进行”折叠”。”折叠”理解起来比较抽象。我们可以通过代码作为样例说明一下：
 
+![没有显式初值时怎样求和。取首项，累加器从 1 开始。读第二项，1 加 2 得到 3。读第三项，3 加 3 得到 6。](/diagrams/lodash-source-code-analysis-2-detail-1.svg)
+
+
 ```javascript
 const _ = require("lodash");
 _.reduce([1,2,3],function(a,b){return a+b});
@@ -49,6 +52,9 @@ function reduce(collection, iteratee, accumulator) {
 ```
 
 在看看`arrayReduce`函数：
+
+![reduce 的初值从哪里来。开始遍历数组，检查是否传入初值。给出初值，从第一项开始调用归并函数。省略初值，取首项，随后从第二项开始。](/diagrams/lodash-source-code-analysis-2-detail-2.svg)
+
 
 ```javascript
   function arrayReduce(array, iteratee, accumulator, initAccum) {
@@ -112,6 +118,9 @@ function reduce(array,func,accumulator){
 ## \_.curry {#_curry}
 
 了解过函数式编程的同学一定听过大名鼎鼎的柯里化，在Lodash中也有一个专门用于柯里化的函数`_.curry`。这个函数接受一个函数`func`和这个函数的部分参数，然后返回一个接受剩余参数的函数`func'`。
+
+![三元函数怎样分三次取得实参。第一次，保存第一个参数。第二次，继续保存参数并返回函数。第三次，参数足够，调用原函数。](/diagrams/lodash-source-code-analysis-2-detail-3.svg)
+
 
 我们看看这个函数是怎么实现的：
 
@@ -294,6 +303,9 @@ function curry(func){
 ## 小结 {#小结}
 
 阅读Lodash源码真的能够了解很多代码实现上的细节，Lodash在性能优化上面做了很多工作，也给我们学习一个优秀的js库提供了非常好的参考。我在阅读Lodash源代码的过程中也会遇到很多不理解的地方。但是细细琢磨发其实它的代码还是非常清晰易懂的。
+
+![两种方法分别积累什么。reduce，每处理一项，更新累加器。curry，参数尚未集齐，保留已给的实参。](/diagrams/lodash-source-code-analysis-2-detail-4.svg)
+
 
 ## 待续 {#待续}
 

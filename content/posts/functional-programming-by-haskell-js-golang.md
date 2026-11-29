@@ -27,6 +27,9 @@
 
 **求和函数**
 
+![右折叠怎样算出六。最内层，3 加初值 0 得 3。中间层，2 加 3 得 5。最外层，1 加 5 得 6。](/diagrams/functional-programming-by-haskell-js-golang-detail-1.svg)
+
+
 *Haskell*
 
 ```haskell
@@ -308,6 +311,9 @@ _.reduceRight([1,2,3],function(sum,n){
 
 现在我们总结一下`foldr`和`foldl`的一些思路：
 
+![减法让折叠方向变得可见。左折叠，从初值开始依次减去各元素。右折叠，从最右侧嵌套回最左侧。](/diagrams/functional-programming-by-haskell-js-golang-detail-2.svg)
+
+
 如果对列表`[3,4,5,6]`应用函数`f`初始值为`z`进行`foldr`的话，应该理解为：
 
 ```haskell
@@ -414,6 +420,9 @@ console.log(length([1,2,3,4]));
 ```
 
 就是这么简单，好了，`reduce`我们讲完了，然后我们看看`map`,要知道`map`函数是怎么来的，我们要从一个比较简单的函数先入手，这个函数的功能是把整个列表的所有元素乘以2:
+
+![怎样用折叠构造映射。空列表，作为新列表的初值。处理元素，先把当前元素乘以二。连接结果，放在尾部累积结果之前。](/diagrams/functional-programming-by-haskell-js-golang-detail-3.svg)
+
 
 **doubleall**
 
@@ -568,6 +577,9 @@ console.log(map(function(x){return 2*x},[1,2,3,4]));
 **矩阵求和**
 
 **summatrix**
+
+![矩阵求和先按行再合并。输入，两行分别为 1、2、3 和 4、5、6。行内求和，得到 6 与 15。再次求和，最终结果为 21。](/diagrams/functional-programming-by-haskell-js-golang-detail-4.svg)
+
 
 *Haskell*
 

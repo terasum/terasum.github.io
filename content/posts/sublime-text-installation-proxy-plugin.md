@@ -32,6 +32,9 @@
 
 如果想安装其他的插件，需要先安装这个Package Control 插件，请遵照这个链接中的安装教程：
 
+![插件管理器与普通插件的安装顺序。安装编辑器，先能正常启动 Sublime Text。安装管理器，启用 Package Control。选择插件，通过管理器查找并安装。](/diagrams/sublime-text-installation-proxy-plugin-detail-1.svg)
+
+
 [Package Control Install](https://sublime.wbond.net/installation)
 
 注意：如果你在使用代理，可能需要手动下载并安装这个包，安装完成之后，需要重启下sublime text (出于安全因素的考虑)
@@ -53,6 +56,9 @@ print('Error validating download (got %s instead of %s), please try manual insta
 
 如果你需要在代理环境中使用`Sublime Text` ，那么你需要配置一下代理来让`Package Control` 正常工作。
 
+![Package Control 的网络请求经过哪里。管理器，读取用户级代理设置。代理服务，转发对包仓库的请求。包仓库，返回索引或插件文件。](/diagrams/sublime-text-installation-proxy-plugin-detail-2.svg)
+
+
 将以下代码加入到  
 `Preferences > Package Settings > Package Control > Settings – User`  
 中：
@@ -73,6 +79,9 @@ print('Error validating download (got %s instead of %s), please try manual insta
 ## 步骤3: 安装Sublime Text的插件 {#步骤3-安装sublime-text的插件}
 
 现在，你可以安装所有能让Sublime Text更酷的插件! 以下的步骤是安装所有插件需要的步骤：
+
+![从命令面板安装一个插件。打开命令面板，查找安装包命令。查看包列表，按名称选中目标插件。安装完成，按插件要求启用或配置。](/diagrams/sublime-text-installation-proxy-plugin-detail-3.svg)
+
 
 1. `Cmd+shift+P (OSX) / Ctrl+Shift+P (Win/Linux)`
 2. 输入：Install Packsge
@@ -110,6 +119,9 @@ print('Error validating download (got %s instead of %s), please try manual insta
 ## 步骤5: Sublime Text的用户设置： {#步骤5-sublime-text的用户设置}
 
 想要改变`SublimeText`的默认设置，你需要把你的个人设置添加到`User Settings`文件中，你可以在`Preferences &gt; Settings – User`找到并编辑这个文件：
+
+![默认设置与用户设置怎样配合。默认设置，提供可用选项及原始值。用户设置，保存个人需要覆盖的选项。](/diagrams/sublime-text-installation-proxy-plugin-detail-4.svg)
+
 
 下面的是我自己添加的：
 

@@ -175,6 +175,9 @@ $$
 
 我们讨论了很多算法，同时也给出了相当的数据。但是我们一直都有一个问题，就是：算法能够在很多方面加以提升，比如硬件，特殊针对于计算离散对数的硬件也会出现。
 
+![同一群阶下的工作量尺度。逐一枚举，随群阶近似线性增长。通用平方根算法，随群阶的平方根增长。](/diagrams/elliptic-curve-cryptography_a-gentle-introduction_4-detail-1.svg)
+
+
 实际上在今天提升硬件的方法看上去是不实际的，并不是说这个方法不可行，而是我们又更加好的办法（记住，现在还没有严谨的证明离散对数的复杂性）。
 
 ##Shor’s algorithm
@@ -189,6 +192,9 @@ $$
 ## ECC 和RSA
 
 现在让我们忘了该死的量子计算，这个问题目前还不能作为一个严重的问题，现在我们需要讨论的问题是**在RSA还不错的情况下，为什么要用椭圆曲线呢？**
+
+![两类公钥系统依赖的数学问题。椭圆曲线，已知公钥点，求对应的私有标量。RSA 模数，将大合数分解为其素因子。](/diagrams/elliptic-curve-cryptography_a-gentle-introduction_4-detail-2.svg)
+
 
 一个由NIST给出的快速答案，它给出了一个[同等安全等级下的密钥大小对比表](https://www.nsa.gov/business/programs/elliptic_curve.shtml)：
 

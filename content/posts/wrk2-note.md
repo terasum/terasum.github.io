@@ -17,6 +17,9 @@ git clone https://github.com/giltene/wrk2.git
 
 编译安装
 
+![从源码得到压测程序。克隆 wrk2，得到源码目录。make，编译本机可执行文件。安装，在终端启动 wrk。](/diagrams/wrk2-note-detail-1.svg)
+
+
 ```
 make && sudo make install
 ```
@@ -37,6 +40,9 @@ export MACOSX_DEPLOYMENT_TARGET=10.14
 
 以post测试为例,编写如下lua脚本：
 
+![Lua 请求脚本的三个部分。方法，POST。请求体，放入待发送的 JSON。请求头，说明内容为 application/json。](/diagrams/wrk2-note-detail-2.svg)
+
+
 `post.lua`
 
 ```lua
@@ -48,6 +54,9 @@ wrk.headers["Content-type"] = "application/json"
 ## 压力测试 {#压力测试}
 
 wrk拥有如下选项：
+
+![示例如何分配压测资源。线程，使用 10 个工作线程。连接，总共维持 10 条连接。持续时间，运行 30 秒。](/diagrams/wrk2-note-detail-3.svg)
+
 
 ```
 Usage: wrk <options> <url>
@@ -68,6 +77,9 @@ Usage: wrk <options> <url>
 ```
 
 简单测试命令:
+
+![从目标速率读到延迟统计。目标速率，全程合计每秒 50 个请求。执行，向本地服务发送脚本定义的请求。观察，用 -L 查看延迟分布。](/diagrams/wrk2-note-detail-4.svg)
+
 
 ```shell
 ./wrk -t10 -c10 -d30s -R50 -L --script=post.lua http://localhost:8081

@@ -26,7 +26,13 @@ go get github.com/golang/mock/mockgen
 
 第一个是代码依赖，第二个是命令行工具（特别好用）。
 
+![运行库和生成工具各做什么。mockgen，根据接口生成测试替身。gomock，运行测试时记录并检查调用。](/diagrams/use-gomock-to-mock-testing-detail-1.svg)
+
+
 下面用一个非常简单的例子来说明gomock是如何工作的：
+
+![公司代码依赖同一个 Talker 接口。Meeting，通过接口调用 SayHello。真实实现，由 Person 提供回答。单元测试，注入 MockTalker。](/diagrams/use-gomock-to-mock-testing-detail-2.svg)
+
 
 我在`$GOPATH/src`目录下新建一个项目：`hellomock`，在`$GOPATH/src/hellomock`目录下新建`hellomock.go`，并定义一个接口`Talker`:
 
@@ -176,6 +182,9 @@ func (_mr *MockTalkerMockRecorder) SayHello(arg0 interface{}) *gomock.Call {
 
 接下来看看如何去使用这个mock对象，新建一个单元测试：
 
+![一条期望如何对应一次调用。EXPECT，登记 SayHello 的目标参数。Meeting，触发对替身的实际调用。Return，返回测试指定的回答。](/diagrams/use-gomock-to-mock-testing-detail-3.svg)
+
+
 ```go
 func TestCompany_Meeting2(t *testing.T) {
     ctl := gomock.NewController(t)
@@ -199,6 +208,9 @@ ok      hellomock   0.015s
 可以看到，返回的是我们在mock对象上定义的返回值。
 
 需要说明的一点是，mock对象的`SayHello`可以接受的参数有`gomock.Eq(x interface{})`和`gomock.Any()`，前一个要求测试用例入餐严格符合`x`，第二个允许传入任意参数。比如我们在注释掉的测试中传入了”张全蛋”，结果报错，测试失败：
+
+![匹配参数时约束有多宽。Eq，要求传入参数和指定值匹配。Any，接受任意参数。](/diagrams/use-gomock-to-mock-testing-detail-4.svg)
+
 
 ```shell
 /usr/local/go/bin/go test -v hellomock -run ^TestCompany_Meeting2$

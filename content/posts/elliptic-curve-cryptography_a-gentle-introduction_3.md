@@ -161,6 +161,9 @@ ECDSA利用消息的hash工作，而不是消息本身。hash算法的选择取�
 
 为了验证签名，我们需要Alice的公钥\(H_A\),hash(被缩短)\(z\)和签名(r,s)。
 
+![签名与验签各自持有什么。签名方，消息、私钥和每次签名的随机数。验签方，消息、公钥和签名。](/diagrams/elliptic-curve-cryptography_a-gentle-introduction_3-detail-1.svg)
+
+
 1. 计算第一个整数\(u_1 = s^{-1}z \mod n\)
 2. 计算第二个整数\(u_2 = s^{-1}r \mod n\)
 3. 计算点 \(P= u_1G + u_2\cdot H_A\)

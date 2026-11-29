@@ -35,6 +35,9 @@
 6. `S-t` 表示需要按下 `shift` + `t`
 7. `<leader>f` 表示需要按下 `,` + `f`
 
+![如何读配置中的组合键。看到 Leader，此配置映射为英文逗号。看到后续字母，继续按下对应键。例子，Leader 后跟 f 即逗号再按 f。](/diagrams/vimrc-configuration-detail-1.svg)
+
+
 ### 通用部分 {#通用部分}
 
 #### 插件安装 {#插件安装}
@@ -71,6 +74,9 @@ Qall         qall
 #### NERDTree {#nerdtree}
 
 NERDTree 即文件树，存在如下命令：
+
+![查找文件时两个按键的分工。F3，展开或隐藏目录树。F2，在目录树中查找文件。](/diagrams/vimrc-configuration-detail-2.svg)
+
 
 ```
 F2   文件树搜索
@@ -109,6 +115,9 @@ C-w h 向左移动
 C-w l 向右移动
 ```
 
+![在当前布局里移动光标。Ctrl-W 再按 h 或 l，移到左侧或右侧窗口。Ctrl-W 再按 j 或 k，移到下方或上方窗口。](/diagrams/vimrc-configuration-detail-3.svg)
+
+
 #### Git相关命令 {#git相关命令}
 
 当前配置中安装了git插件，并配置了相关的alias,可以快速使用git相关命令
@@ -127,6 +136,9 @@ C-w l 向右移动
 #### TAB相关命令 {#tab相关命令}
 
 我个人觉得TAB相关命令是最实用的：
+
+![在标签页之间切换。Tab，下一个标签页。Shift-Tab，上一个标签页。Shift-T，按本配置新建标签页。](/diagrams/vimrc-configuration-detail-4.svg)
+
 
 ```
 <Tab>   下一个TAB

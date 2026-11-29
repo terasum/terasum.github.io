@@ -19,6 +19,9 @@
 
 `_.head`函数其实很简单，返回一个数组的第一个元素，完全可以在两三行代码中实现。可以看到Lodash中是这么实现的：
 
+![head 怎样处理空输入。取首元素，检查数组和长度。有元素，返回下标 0 的值。没有元素，返回 undefined。](/diagrams/lodash-source-code-analysis-3-detail-1.svg)
+
+
 ```javascript
 function head(array) {
    return (array && array.length) ? array[0] : undefined;
@@ -44,6 +47,9 @@ module.exports = _curry2(function nth(offset, list) {
 
 再看看Lodash的`nth`的实现：
 
+![数组末尾也可以作为计数起点。下标 0，三个元素中的第一个。下标 2，三个元素中的第三个。下标 -1，从末尾数第一个。](/diagrams/lodash-source-code-analysis-3-detail-2.svg)
+
+
 ```javascript
 function nth(array, n) {
    return (array && array.length) ? baseNth(array, toInteger(n)) : undefined;
@@ -64,6 +70,9 @@ function baseNth(array, n) {
 ## \_.join {#_join}
 
 `_.join`函数是另一个简单的函数：
+
+![用连接符串起三个数组项。输入数组，甲、乙、丙。连接符，只插入相邻元素之间。生成字符串，甲／乙／丙。](/diagrams/lodash-source-code-analysis-3-detail-3.svg)
+
 
 ```javascript
 var arrayProto = Array.prototype;
@@ -122,6 +131,9 @@ join(_,",")([1,2,3]);
 ## \_.remove {#_remove}
 
 这个方法很有意思，我们可以看到不同的实现方式（通常实现/函数式实现），两种实现差别很大，所以拿出来分析一下。
+
+![remove 同时影响两个数组。逐项检查，运行传入的判断函数。满足条件，进入返回的移除元素数组。不满足条件，留在原数组中。](/diagrams/lodash-source-code-analysis-3-detail-4.svg)
+
 
 先看看Lodash的实现：
 
